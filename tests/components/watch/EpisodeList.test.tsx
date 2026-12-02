@@ -9,9 +9,11 @@ test('renders EpisodeList component', () => {
     ];
     const { container } = render(
         <EpisodeList 
+            animeId="1"
             episodes={mockEpisodes} 
-            currentEpisode={mockEpisodes[0]}
+            selectedEpisodeId={mockEpisodes[0].id}
             onEpisodeSelect={() => {}}
+            maxListHeight="400px"
         />
     );
     expect(container).toBeTruthy();

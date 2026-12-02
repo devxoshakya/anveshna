@@ -18,6 +18,7 @@
   "include": [
     "tests/**/*.ts",
     "tests/**/*.tsx",
+    "test-setup-dom.ts",
     "test-setup.ts"
   ],
   "exclude": [

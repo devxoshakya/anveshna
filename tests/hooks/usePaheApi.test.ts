@@ -44,7 +44,7 @@ test('fetchPaheEpisodes maps Jikan episodes into the existing episode shape', as
         },
       ],
     }),
-  })) as typeof fetch;
+  })) as unknown as typeof fetch;
 
   try {
     const response = await fetchPaheEpisodes(58567);
