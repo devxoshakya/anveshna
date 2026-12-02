@@ -50,6 +50,7 @@ export function SiteNav() {
           type="button"
           className="lp-nav__search"
           onClick={() => openPalette()}
+          aria-haspopup="dialog"
           style={SEARCH_GLASS}
         >
           <Search size={15} strokeWidth={1.9} aria-hidden />
@@ -63,6 +64,7 @@ export function SiteNav() {
             className="lp-icon-btn lp-nav__mobile-search"
             onClick={() => openPalette()}
             aria-label="Search the library"
+            aria-haspopup="dialog"
           >
             <Search size={16} strokeWidth={1.8} />
           </button>

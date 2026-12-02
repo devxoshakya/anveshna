@@ -8,7 +8,7 @@
   --lp-ink: #2f2a21;
   --lp-ink-2: #5d5344;
   --lp-muted: #756650;
-  --lp-faint: #988a75;
+  --lp-faint: #746750;
   --lp-line: rgba(74, 58, 36, 0.14);
   --lp-line-soft: rgba(74, 58, 36, 0.08);
   --lp-accent: #b56a3d;
@@ -51,7 +51,7 @@
   --lp-ink: #fafafa;
   --lp-ink-2: #d4d4d4;
   --lp-muted: #a3a3a3;
-  --lp-faint: #737373;
+  --lp-faint: #909090;
   --lp-line: rgba(255, 255, 255, 0.1);
   --lp-line-soft: rgba(255, 255, 255, 0.06);
   --lp-accent: #e5e5e5;
@@ -421,6 +421,15 @@
   opacity: 1;
 }
 
+/* The brown logomark needs a light plate to hold contrast over the night
+   hero, but only while the nav is transparent. */
+.dark .lp-nav:not([data-scrolled]) .lp-brand {
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: rgba(245, 237, 221, 0.92);
+  box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.7);
+}
+
 .lp-nav__links {
   display: flex;
   align-items: center;
@@ -651,13 +660,46 @@
   pointer-events: none;
 }
 
-.lp-hero__video {
-  display: block;
+/* Poster-first film: the poster paints immediately, the video fades in only
+   after playback has actually started. */
+.lp-video {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lp-video__poster,
+.lp-video__el {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.lp-video__el {
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+
+.lp-video[data-ready] .lp-video__el {
+  opacity: 1;
+}
+
+.lp-hero__film .lp-video__poster,
+.lp-hero__film .lp-video__el {
   object-position: center 35%;
+}
+
+.lp-hero__film .lp-video__el {
   filter: saturate(0.86) brightness(0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-video__el {
+    display: none;
+  }
 }
 
 .lp-hero__scrim {
@@ -687,12 +729,6 @@
   .lp-hero {
     height: 100svh;
     min-height: 620px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lp-hero__video {
-    display: none;
   }
 }
 
@@ -2032,14 +2068,13 @@
   background: #1a1510;
 }
 
-.lp-interlude__media {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 44%;
+.lp-interlude__film {
   transform: scale(1.01);
+}
+
+.lp-interlude__film .lp-video__poster,
+.lp-interlude__film .lp-video__el {
+  object-position: center 44%;
 }
 
 
@@ -2091,7 +2126,8 @@
   background: #050505;
 }
 
-.dark .lp-interlude__media {
+.dark .lp-interlude__film .lp-video__poster,
+.dark .lp-interlude__film .lp-video__el {
   filter: brightness(0.72) saturate(0.86);
 }
 
@@ -2114,10 +2150,6 @@
 /* A moving backdrop is not worth it for someone who asked for stillness:
    hold the poster frame, dimmed the same way in dark. */
 @media (prefers-reduced-motion: reduce) {
-  .lp-interlude__media {
-    display: none;
-  }
-
   .lp-interlude {
     background: #1a1510 url("/ghibli-interlude.jpg") center 44% / cover no-repeat;
   }
@@ -2179,7 +2211,8 @@
   animation-duration: 104s;
 }
 
-.lp-marquee:hover .lp-marquee__track {
+.lp-marquee:hover .lp-marquee__track,
+.lp-marquee:focus-within .lp-marquee__track {
   animation-play-state: paused;
 }
 
@@ -2450,7 +2483,7 @@
 .lp-footer__note {
   display: block;
   margin-top: 14px;
-  color: rgba(245, 237, 221, 0.42);
+  color: rgba(245, 237, 221, 0.64);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -2466,7 +2499,7 @@
 
 .lp-footer__col h4 {
   margin-bottom: 4px;
-  color: rgba(245, 237, 221, 0.46);
+  color: rgba(245, 237, 221, 0.64);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -2477,6 +2510,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding-block: 3px;
+  margin-block: -3px;
   color: rgba(245, 237, 221, 0.78);
   font-size: 12.5px;
   font-weight: 500;
@@ -2494,7 +2529,7 @@
   gap: 20px;
   padding-block: 18px 26px;
   border-top: 1px solid var(--lp-footer-line);
-  color: rgba(245, 237, 221, 0.44);
+  color: rgba(245, 237, 221, 0.62);
   font-size: 10.5px;
   font-weight: 500;
 }

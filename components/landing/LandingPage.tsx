@@ -22,9 +22,11 @@ import { ContinueStage } from "./ContinueStage";
 import { TonightStage } from "./TonightStage";
 import { SiteNav } from "./SiteNav";
 import { CommandPalette } from "./CommandPalette";
+import { LandingVideo } from "./LandingVideo";
 import { openPalette } from "./palette";
-import { ANIME, SHELF_A, SHELF_B, type Anime } from "./data";
+import { ANIME, LIBRARY, SHELF_A, SHELF_B, type Anime } from "./data";
 import { ArrowLink, Reveal } from "./ui";
+import type { RepoStats } from "@/lib/github";
 import "./landing.css";
 
 // === Product truths preserved ===
@@ -86,14 +88,16 @@ const MOODS = [
   },
 ];
 
-const AIRING_THIS_WEEK = [
-  { anime: ANIME.apothecary, day: "Mon", ep: "S3 E7" },
-  { anime: ANIME.blackclover, day: "Tue", ep: "S1 E12" },
-  { anime: ANIME.bluebox, day: "Wed", ep: "S2 E4" },
-  { anime: ANIME.firefly, day: "Thu", ep: "S1 E5" },
-  { anime: ANIME.jjk, day: "Fri", ep: "S3 E4" },
-  { anime: ANIME.demon, day: "Sun", ep: "S5 E3" },
-];
+// Read from the catalog rather than a hardcoded weekly schedule, so the shelf
+// does not still claim last season's episode numbers.
+const AIRING_NOW = LIBRARY.filter((anime) => anime.status === "Airing");
+
+function formatCount(value: number | null | undefined) {
+  if (value === null || value === undefined) return "—";
+  if (value < 1000) return String(value);
+  const short = value / 1000;
+  return `${short >= 10 ? Math.round(short) : short.toFixed(1).replace(/\.0$/, "")}k`;
+}
 
 function MarqueeRow({
   items,
@@ -156,7 +160,11 @@ function MarqueeRow({
 // not as a loud mascot but as a gentle presence. The primary action is subtly
 // prominent - "Start watching" becomes a moment of connection, not a command.
 
-export default function LandingPage() {
+export default function LandingPage({
+  repoStats,
+}: {
+  repoStats?: RepoStats | null;
+}) {
   const [showFilm, setShowFilm] = useState(false);
 
   useEffect(() => {
@@ -203,18 +211,12 @@ export default function LandingPage() {
       >
         <div className="lp-hero__media" aria-hidden>
           {showFilm ? (
-            <video
-              className="lp-hero__video"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="metadata"
+            <LandingVideo
+              className="lp-hero__film"
+              src="/videos/hero-night-720.mp4"
               poster="/videos/hero-night-poster.jpg"
-              tabIndex={-1}
-            >
-              <source src="/videos/hero-night-720.mp4" type="video/mp4" />
-            </video>
+              eager
+            />
           ) : null}
           <div className="lp-hero__scrim" />
         </div>
@@ -380,14 +382,14 @@ export default function LandingPage() {
           <div className="lp-bento">
             <Reveal className="lp-tile lp-tile--collection" delay={0.04}>
               <div className="lp-collection__head">
-                <h3 className="lp-collection__title">Airing this week</h3>
+                <h3 className="lp-collection__title">Airing now</h3>
                 <span className="lp-live">
                   <i aria-hidden />
                   New episodes
                 </span>
               </div>
               <div className="lp-collection__grid">
-                {AIRING_THIS_WEEK.map(({ anime, day, ep }) => (
+                {AIRING_NOW.slice(0, 6).map((anime) => (
                   <Link
                     href={`/watch/${anime.id}`}
                     className="lp-collection__cover"
@@ -404,20 +406,20 @@ export default function LandingPage() {
                         height={320}
                       />
                       <span className="lp-collection__badge">
-                        <i aria-hidden /> {day}
+                        <i aria-hidden /> Airing
                       </span>
                     </span>
                     <span className="lp-collection__name">{anime.title}</span>
                     <span className="lp-collection__meta">
-                      {ep} · ★ {anime.score}
+                      {anime.type} · {anime.episodes} eps · ★ {anime.score}
                     </span>
                   </Link>
                 ))}
               </div>
               <div className="lp-collection__foot">
-                <span>Winter ’26</span>
+                <span>{AIRING_NOW.length} airing now</span>
                 <Link href="/trending" className="lp-collection__link">
-                  See the season
+                  See what’s airing
                   <ArrowRight size={13} strokeWidth={1.9} aria-hidden />
                 </Link>
               </div>
@@ -642,22 +644,22 @@ export default function LandingPage() {
                 <div className="lp-source__stats">
                   <span>
                     <Star size={12} aria-hidden />
-                    <strong>55</strong>
+                    <strong>{formatCount(repoStats?.stars)}</strong>
                     <small>stars</small>
                   </span>
                   <span>
                     <GitFork size={12} aria-hidden />
-                    <strong>37</strong>
+                    <strong>{formatCount(repoStats?.forks)}</strong>
                     <small>forks</small>
                   </span>
                   <span>
                     <Eye size={12} aria-hidden />
-                    <strong>4</strong>
+                    <strong>{formatCount(repoStats?.watching)}</strong>
                     <small>watching</small>
                   </span>
                   <span>
                     <Users size={12} aria-hidden />
-                    <strong>6</strong>
+                    <strong>{formatCount(repoStats?.contributors)}</strong>
                     <small>contributors</small>
                   </span>
                 </div>
@@ -679,22 +681,11 @@ export default function LandingPage() {
       </section>
 
       <section className="lp-interlude" aria-label="An interlude">
-        <video
-          className="lp-interlude__media"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
+        <LandingVideo
+          className="lp-interlude__film"
+          src="/videos/interlude.mp4"
           poster="/ghibli-interlude.jpg"
-          aria-hidden
-        >
-          <source
-            src="https://cdn2.devxoshakya.xyz/landing/bg.mp4"
-            type="video/mp4"
-            aria-hidden
-          />
-        </video>
+        />
         <div className="lp-interlude__wash" aria-hidden />
         <div className="lp-shell lp-interlude__inner">
           <p className="lp-interlude__quote">
@@ -751,7 +742,7 @@ export default function LandingPage() {
             <div className="lp-cta__copy">
               <span className="lp-cta__pill">
                 <i aria-hidden />
-                Tonight · a quiet Tuesday
+                Tonight · a quiet evening
               </span>
               <h2 className="lp-cta__title">
                 Find the one that feels like <em>tonight</em>.
