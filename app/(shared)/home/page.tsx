@@ -1,13 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import styled from "styled-components";
-import {
-  fetchTrendingAnime,
-  fetchPopularAnime,
-  fetchTopAiringAnime,
-  fetchTopAnime,
-  fetchUpcomingSeasons,
-} from "@/hooks/useApi";
+import { fetchHomeFeed } from "@/hooks/useApi";
 import { HomeCarousel } from "@/components/layout/home-slide";
 import CategoryNavigation from "@/components/home/category-nav";
 import WatchHistorySlider from "@/components/home/watch-history-slider";
@@ -44,11 +38,6 @@ interface Anime {
   totalEpisodes?: number;
   rating?: number;
   color?: string;
-  [key: string]: any;
-}
-
-interface Paging {
-  results: Anime[];
   [key: string]: any;
 }
 
@@ -234,22 +223,15 @@ const HomePage = () => {
           },
         }));
 
-        const [trending, popular, topRated, topAiring, upcoming] =
-          await Promise.all([
-            fetchTrendingAnime(currentPage, fetchCount),
-            fetchPopularAnime(currentPage, fetchCount),
-            fetchTopAnime(currentPage, fetchCount),
-            fetchTopAiringAnime(1, 6),
-            fetchUpcomingSeasons(1, 6),
-          ]);
+        const { data } = await fetchHomeFeed(currentPage, fetchCount);
 
         setState((prevState) => ({
           ...prevState,
-          trendingAnime: filterAndTrimAnime(trending),
-          popularAnime: filterAndTrimAnime(popular),
-          topAnime: filterAndTrimAnime(topRated),
-          topAiring: filterAndTrimAnime(topAiring),
-          upcoming: filterAndTrimAnime(upcoming),
+          trendingAnime: filterAndTrimAnime(data.trending),
+          popularAnime: filterAndTrimAnime(data.popular),
+          topAnime: filterAndTrimAnime(data.topRated),
+          topAiring: filterAndTrimAnime(data.topAiring, 6),
+          upcoming: filterAndTrimAnime(data.upcoming, 6),
           loading: {
             trending: false,
             popular: false,
@@ -292,15 +274,8 @@ const HomePage = () => {
     localStorage.setItem("home tab", tabData);
   }, [activeTab]);
 
-  const filterAndTrimAnime = (animeList: Paging): Anime[] =>
-    animeList.results
-      /*       .filter(
-              (anime: Anime) =>
-                anime.totalEpisodes !== null &&
-                anime.duration !== null &&
-                anime.releaseDate !== null,
-            ) */
-      .slice(0, itemsCount);
+  const filterAndTrimAnime = (animeList: Anime[], limit = itemsCount): Anime[] =>
+    animeList.slice(0, limit);
 
   const renderCardGrid = (
     animeData: Anime[],

@@ -11,6 +11,9 @@ function ensureUrlEndsWithSlash(url: string): string {
 const BASE_URL = ensureUrlEndsWithSlash(
     process.env.NEXT_PUBLIC_BACKEND_URL as string,
 );
+const ANVESHNA_API_URL = ensureUrlEndsWithSlash(
+    process.env.NEXT_PUBLIC_ANVESHNA_API_URL as string,
+);
 // const STREAM_URL = ensureUrlEndsWithSlash(
 //     process.env.NEXT_PUBLIC_STREAMING_BACKEND_URL as string,
 // );
@@ -424,6 +427,71 @@ export async function fetchAdvancedSearch(
     const cacheKey = generateCacheKey('advancedSearch', queryParams.toString());
 
     return fetchFromProxy(url, advancedSearchCache, cacheKey);
+}
+
+// Anveshna API v2: home, trending and search feeds
+export async function fetchHomeFeed(page: number = 1, perPage: number = 24) {
+    const params = new URLSearchParams({
+        page: page.toString(),
+        perPage: perPage.toString(),
+    });
+    const url = `${ANVESHNA_API_URL}api/home?${params.toString()}`;
+    const cacheKey = generateCacheKey('homeFeed', params.toString());
+
+    return fetchFromProxy(url, createCache('Home Feed'), cacheKey);
+}
+
+export async function fetchTrendingFeed(
+    page: number = 1,
+    perPage: number = 21,
+    season?: string,
+    year?: string,
+) {
+    const params = new URLSearchParams({
+        page: page.toString(),
+        perPage: perPage.toString(),
+        ...(season && { season }),
+        ...(year && { year }),
+    });
+    const url = `${ANVESHNA_API_URL}api/trending?${params.toString()}`;
+    const cacheKey = generateCacheKey('trendingFeed', params.toString());
+
+    return fetchFromProxy(url, createCache('Trending Feed'), cacheKey);
+}
+
+interface SearchFeedOptions {
+    q?: string;
+    page?: number;
+    perPage?: number;
+    genres?: string[];
+    season?: string;
+    year?: string;
+    format?: string;
+    status?: string;
+    sort?: string;
+}
+
+export async function fetchSearchFeed(options: SearchFeedOptions = {}) {
+    const { q, page = 1, perPage = 17, genres, season, year, format, status, sort } = options;
+    const params = new URLSearchParams({
+        page: page.toString(),
+        perPage: perPage.toString(),
+        ...(q && { q }),
+        ...(season && { season }),
+        ...(year && { year }),
+        ...(format && { format }),
+        ...(status && { status }),
+        ...(sort && { sort }),
+    });
+
+    if (genres && genres.length > 0) {
+        params.set('genres', genres.join(','));
+    }
+
+    const url = `${ANVESHNA_API_URL}api/search?${params.toString()}`;
+    const cacheKey = generateCacheKey('searchFeed', params.toString());
+
+    return fetchFromProxy(url, createCache('Search Feed'), cacheKey);
 }
 
 // Fetch Anime DATA Function

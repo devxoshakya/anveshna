@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { WindBreakerAnimeCard } from "@/components/cards/TrendingAnimeCard";
-import { fetchAdvancedSearch } from "@/hooks/useApi";
+import { fetchTrendingFeed } from "@/hooks/useApi";
 import { year as currentYear, getCurrentSeason } from "@/hooks/useTime";
 import { ArrowLeft, ArrowRight, Calendar, TrendingUp } from "lucide-react";
 
@@ -24,14 +24,9 @@ export default function TrendingAnimePage() {
   const fetchSeasonalAnime = async () => {
     setLoading(true);
     try {
-      const data = await fetchAdvancedSearch("", page, perPage, {
-        season,
-        year: selectedYear,
-        type: "ANIME",
-        sort: ["TRENDING_DESC"],
-      });
+      const data = await fetchTrendingFeed(page, perPage, season, selectedYear);
 
-      setAnimeList(data.results || []);
+      setAnimeList(data.data || []);
     } catch (error) {
       setAnimeList([]);
     } finally {

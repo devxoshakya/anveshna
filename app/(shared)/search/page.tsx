@@ -7,15 +7,8 @@ import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { CardGrid, StyledCardGrid } from "@/components/cards/CardGrid";
 import { SkeletonCard } from "@/components/skeletons/skeletons";
-import { fetchAdvancedSearch } from "@/hooks/useApi";
-
-export interface Paging {
-  currentPage: number;
-  hasNextPage: boolean;
-  totalPages: number;
-  totalResults: number;
-  results: any[];
-}
+import { fetchSearchFeed } from "@/hooks/useApi";
+import { sortOptions } from "@/hooks/useFilters";
 
 const Container = styled.div`
   display: flex;
@@ -41,22 +34,8 @@ const Search = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const sortParam = searchParams.get("sort");
-
-  // Adjusting initialization to ensure non-null values
-  let initialSortDirection: "DESC" | "ASC" = "DESC"; // Default to 'DESC'
-  if (sortParam) {
-    initialSortDirection = sortParam.endsWith("_DESC") ? "DESC" : "ASC";
-  }
-  const initialSortValue = sortParam
-    ? sortParam.replace(/(_DESC|_ASC)$/, "")
-    : "POPULARITY_DESC";
-
-  const initialSort = {
-    value: initialSortValue,
-    label:
-      initialSortValue.replace("_DESC", "").charAt(0) +
-      initialSortValue.replace("_DESC", "").slice(1).toLowerCase(),
-  };
+  const initialSort =
+    sortOptions.find((option) => option.value === sortParam) ?? sortOptions[0];
   const genresParam = searchParams.get("genres");
   const initialGenres = genresParam
     ? genresParam.split(",").map((value) => ({ value, label: value }))
@@ -89,12 +68,9 @@ const Search = () => {
   const [selectedFormat, setSelectedFormat] = useState(initialFormat);
   const [selectedStatus, setSelectedStatus] = useState(initialStatus);
   const [selectedSort, setSelectedSort] = useState(initialSort);
-  const [sortDirection, setSortDirection] = useState<"DESC" | "ASC">(
-    initialSortDirection
-  );
 
   //Other logic
-  const [animeData, setAnimeData] = useState<Paging[]>([]);
+  const [animeData, setAnimeData] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isFetchingMore, setIsFetchingMore] = useState<boolean>(false);
   const [hasNextPage, setHasNextPage] = useState<boolean>(false);
@@ -120,10 +96,7 @@ const Search = () => {
     if (selectedFormat.value) params.set("format", selectedFormat.value);
     if (selectedStatus.value) params.set("status", selectedStatus.value);
 
-    const sortBase = selectedSort.value.replace(/(_DESC|_ASC)$/, "");
-    const sortParam =
-      sortDirection === "DESC" ? `${sortBase}_DESC` : `${sortBase}_ASC`;
-    params.set("sort", sortParam);
+    params.set("sort", selectedSort.value);
 
     router.push(`/search?${params.toString()}`, { scroll: false });
   }, [
@@ -133,7 +106,6 @@ const Search = () => {
     selectedFormat,
     selectedStatus,
     selectedSort,
-    sortDirection,
     router,
     searchParams
   ]);
@@ -155,7 +127,6 @@ const Search = () => {
     selectedFormat,
     selectedStatus,
     selectedSort,
-    sortDirection,
     searchParams.get("query") // Add query parameter to the dependency array
   ]);
 
@@ -171,31 +142,31 @@ const Search = () => {
       setIsFetchingMore(true);
     }
     
-    const sortBase = selectedSort.value.replace(/(_DESC|_ASC)$/, "");
-    const sortParam = sortDirection === "DESC" ? `${sortBase}_DESC` : sortBase;
-    
     // Get query from URL if it exists
     const queryParam = searchParams.get("query") || "";
     
     try {
-      const fetchedData = await fetchAdvancedSearch(queryParam.replace(/\+/g, ' '), page, 17, {
+      const fetchedData = await fetchSearchFeed({
+        q: queryParam.replace(/\+/g, ' '),
+        page,
+        perPage: 17,
         genres: selectedGenres.map((g) => g.value),
         year: selectedYear.value,
         season: selectedSeason.value,
         format: selectedFormat.value,
         status: selectedStatus.value,
-        sort: [sortParam], // Ensure this is correctly formatted
+        sort: selectedSort.value,
       });
       
       // Only append new data if this is a subsequent page load
       if (page === 1) {
-        setAnimeData(fetchedData.results);
+        setAnimeData(fetchedData.data);
       } else {
         // Use function form of setState to avoid race conditions
-        setAnimeData(prevData => [...prevData, ...fetchedData.results]);
+        setAnimeData(prevData => [...prevData, ...fetchedData.data]);
       }
       
-      setHasNextPage(fetchedData.hasNextPage);
+      setHasNextPage(fetchedData.pagination.hasNextPage);
     } catch (err) {
       // Silent error handling
     } finally {
@@ -210,7 +181,6 @@ const Search = () => {
     selectedFormat,
     selectedStatus,
     selectedSort,
-    sortDirection,
     isFetchingMore,
     searchParams
   ]);
@@ -252,8 +222,6 @@ const Search = () => {
         setSelectedStatus={setSelectedStatus}
         selectedSort={selectedSort}
         setSelectedSort={setSelectedSort}
-        sortDirection={sortDirection}
-        setSortDirection={setSortDirection}
         updateSearchParams={updateSearchParams}
       />
 

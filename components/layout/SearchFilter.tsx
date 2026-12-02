@@ -4,8 +4,6 @@ import styled from 'styled-components';
 import Select, { components } from 'react-select';
 import makeAnimated from 'react-select/animated';
 import {
-  FaSortAmountDown,
-  FaSortAmountDownAlt,
   FaCheckCircle,
   FaTrashAlt,
 } from 'react-icons/fa';
@@ -248,14 +246,6 @@ const ButtonBase = styled.button`
   }
 `;
 
-const Button = styled(ButtonBase)`
-  &.active {
-    background-color: var(--primary);
-    color: var(--primary-foreground);
-    border-color: var(--primary-border);
-  }
-`;
-
 const ClearFilters = styled(ButtonBase)`
   &:hover,
   &:active,
@@ -344,8 +334,6 @@ export const SearchFilters: React.FC<{
   setSelectedStatus: React.Dispatch<React.SetStateAction<Option>>;
   selectedSort: Option;
   setSelectedSort: React.Dispatch<React.SetStateAction<Option>>;
-  sortDirection: 'DESC' | 'ASC';
-  setSortDirection: React.Dispatch<React.SetStateAction<'DESC' | 'ASC'>>;
   updateSearchParams: () => void; // Added prop for updating search params
 }> = ({
   selectedGenres,
@@ -360,8 +348,6 @@ export const SearchFilters: React.FC<{
   setSelectedStatus,
   selectedSort,
   setSelectedSort,
-  sortDirection,
-  setSortDirection,
   updateSearchParams,
 }) => {
   // State to track if any filter is changed from its default value
@@ -374,7 +360,6 @@ export const SearchFilters: React.FC<{
     setSelectedFormat(anyOption);
     setSelectedStatus(anyOption);
     setSelectedSort({ value: 'POPULARITY_DESC', label: 'Popularity' });
-    setSortDirection('DESC');
     updateSearchParams(); // Also reset URL parameters
   };
 
@@ -386,8 +371,7 @@ export const SearchFilters: React.FC<{
       selectedSeason.value !== anyOption.value || // Same for season, type, status...
       selectedFormat.value !== anyOption.value ||
       selectedStatus.value !== anyOption.value ||
-      selectedSort.value !== 'POPULARITY_DESC' || // Check if sort criteria is not "Popularity"
-      sortDirection !== 'DESC'; // Check if sort direction is not descending
+      selectedSort.value !== 'POPULARITY_DESC'; // Check if sort criteria is not "Popularity"
 
     setFiltersChanged(hasFiltersChanged);
   }, [
@@ -397,7 +381,6 @@ export const SearchFilters: React.FC<{
     selectedFormat,
     selectedStatus,
     selectedSort,
-    sortDirection,
   ]);
 
   const handleChange =
@@ -458,18 +441,6 @@ export const SearchFilters: React.FC<{
         </FiltersContainer>
       </div>
       <ButtonContainer>
-        <Button
-          onClick={() => {
-            setSortDirection(sortDirection === 'DESC' ? 'ASC' : 'DESC');
-            updateSearchParams(); // Ensure sort direction changes also update URL
-          }}
-        >
-          {sortDirection === 'DESC' ? (
-            <FaSortAmountDown />
-          ) : (
-            <FaSortAmountDownAlt />
-          )}
-        </Button>
         {filtersChanged && (
           <ClearFilters onClick={handleResetFilters}>
             <FaTrashAlt />
