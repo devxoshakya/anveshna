@@ -36,6 +36,7 @@ export const CardItem: React.FC<{ anime: any }> = ({ anime }) => {
 
   const imageSrc = anime.image || '';
   const animeColor = anime.color || '#999999';
+  const releaseYear = anime.year || anime.releaseDate?.slice(0, 4);
   const displayTitle = useMemo(
     () => anime.title.english || anime.title.romaji || 'No Title',
     [anime.title.english, anime.title.romaji],
@@ -150,11 +151,10 @@ export const CardItem: React.FC<{ anime: any }> = ({ anime }) => {
                 "flex flex-nowrap items-center justify-between p-0 overflow-hidden"
               )}>
                 {/* Mobile-friendly indicators with responsive sizing */}
-                {anime.releaseDate && (
+                {releaseYear && (
                   <div className="flex items-center gap-0.5 md:gap-1 bg-muted/70 px-1 md:px-1.5 py-0.5 md:py-1 rounded-md">
                     <FaCalendarAlt className="text-muted-foreground w-2.5 h-2.5 md:w-3.5 md:h-3.5" />
-                    <span className="text-muted-foreground md:block hidden">{anime.releaseDate}</span>
-                    <span className="text-muted-foreground md:hidden block">{anime.releaseDate}</span>
+                    <span className="text-muted-foreground">{releaseYear}</span>
                   </div>
                 )}
                 {(anime.totalEpisodes || anime.episodes) && (

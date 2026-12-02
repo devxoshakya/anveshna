@@ -158,6 +158,7 @@ interface AnimeData {
   type?: string;
   status?: string;
   releaseDate?: string;
+  year?: number;
   currentEpisode?: number;
   totalEpisodes?: number;
   rating?: number;
@@ -241,9 +242,9 @@ export const HomeSideBar: React.FC<{
                   </span>
                 )}
 
-                {anime.releaseDate && (
+                {(anime.year || anime.releaseDate) && (
                   <span className="flex items-center whitespace-nowrap">
-                    <FaCalendarAlt /> {anime.releaseDate}
+                    <FaCalendarAlt /> {anime.year || anime.releaseDate?.slice(0, 4)}
                   </span>
                 )}
 

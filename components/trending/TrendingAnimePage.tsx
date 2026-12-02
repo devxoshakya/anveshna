@@ -106,15 +106,6 @@ export default function TrendingAnimePage() {
       </div>
 
       <div>
-        {loading && (
-          <div className="w-full flex justify-center mb-4">
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-muted/50 rounded-full text-sm font-medium">
-              <div className="h-2 w-2 rounded-full bg-primary animate-pulse"></div>
-              <span>Loading anime...</span>
-            </div>
-          </div>
-        )}
-
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
             {Array.from({ length: 6 }).map((_, i) => (
