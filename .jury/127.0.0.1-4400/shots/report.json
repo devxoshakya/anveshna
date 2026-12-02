@@ -1,0 +1,247 @@
+{
+  "url": "http://127.0.0.1:4400/",
+  "errors": [],
+  "failed": [],
+  "desktop": {
+    "loadMs": 1264,
+    "loaderMs": null,
+    "settledMs": null,
+    "vitals": {
+      "lcpMs": 5484,
+      "lcpElement": "img.hw-watch-poster",
+      "cls": 0.003
+    },
+    "height": 6846,
+    "overflowX": false,
+    "offenders": [],
+    "h1": [
+      "Anime, held in\na quieter light."
+    ],
+    "smallTargets": [
+      "Skip intro 72x23",
+      "Play next episode 21x21",
+      "Watchlist 62x21",
+      "SPAN 23x21",
+      "Resume Blue Box 19x19",
+      "Resume Frieren 19x19",
+      "Resume The Apothecary Di 19x19",
+      "Resume Violet Evergarden 19x19"
+    ],
+    "glHidden": [],
+    "title": "Anveshna | Watch Anime Online",
+    "glOn": false,
+    "scrollFps": {
+      "fps": 14,
+      "worstFrameMs": 200
+    },
+    "nav": {
+      "href": "/home",
+      "scrollYAfter": 0,
+      "title": "Anveshna. | Watch Anime Online, Free Anime Streaming"
+    },
+    "idleMotion": true,
+    "idleAt": "top"
+  },
+  "mobile": {
+    "throttled": true,
+    "loadMs": 23387,
+    "loaderMs": null,
+    "settledMs": null,
+    "vitals": {
+      "lcpMs": 16324,
+      "lcpElement": "h1.lp-hero__title",
+      "cls": 0.003
+    },
+    "height": 7609,
+    "overflowX": false,
+    "offenders": [],
+    "h1": [
+      "Anime, held in\na quieter light."
+    ],
+    "smallTargets": [
+      "Watch now 88x23",
+      "Watchlist 80x23",
+      "Skip intro 36x11",
+      "Play next episode 10x10",
+      "Watchlist 31x10",
+      "SPAN 11x10",
+      "API key 33x13",
+      "Start Frieren 49x12"
+    ],
+    "glHidden": [],
+    "title": "Anveshna | Watch Anime Online",
+    "glOn": false,
+    "scrollFps": {
+      "fps": 2,
+      "worstFrameMs": 733
+    }
+  },
+  "files": [
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-00-firstpaint.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-01-hero.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-02-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-03-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-04-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-05-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-06-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-07-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-08-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-09-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-10-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-11-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-90-transition-a.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-90-transition-b.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-90-transition-c.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-91-after-nav.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/d-92-back.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/k-01-focus.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/k-02-focus.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/k-03-focus.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/k-04-focus.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/m-01-hero.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/m-02-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/m-03-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/m-04-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/m-05-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/m-06-scroll.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/r-01-hero.png",
+    "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/r-02-mid.png"
+  ],
+  "notes": [
+    "desktop FPS runs headless on a software GPU: treat it as a floor, not a measurement of real hardware",
+    "mobile runs at 4x CPU slowdown on slow 4G: mobile.vitals and mobile.scrollFps are the numbers that count",
+    "loadMs: ms from navigation to the load event, null if it had not fired after 30 s (desktop) or 60 s (phone); a heavy page takes long, while visitors see content at vitals.lcpMs. loaderMs: ms until the #loader ended, null when the page has none",
+    "settledMs: ms from navigation by which the first screen stopped changing, never before the fixed wait. null: still changing at the cap, either a long intro or continuous motion (a live shader, video); d-01-hero / m-01-hero tell which. reduced.moving: the screen was still changing 1.5 s after load with reduced motion on"
+  ],
+  "keyboard": {
+    "stops": [
+      "a \"Anveshna home\"",
+      "button \"Switch to dark mode\"",
+      "a \"Open app\"",
+      "a \"Start watching\"",
+      "a \"Meet Pippo\"",
+      "a \"Open the player\"",
+      "a \"Meet Pippo\"",
+      "a \"NEW The Apothecary Diaries\"",
+      "a \"NEW Black Clover\"",
+      "a \"NEW Blue Box\"",
+      "a \"NEW Firefly Wedding\"",
+      "a \"NEW Overgeared\""
+    ],
+    "skipLinkFirst": false,
+    "noVisibleFocus": [],
+    "invisibleFocus": [
+      "a \"Open the player\"",
+      "a \"Meet Pippo\"",
+      "a \"NEW The Apothecary Diaries\""
+    ],
+    "stuck": false
+  },
+  "hover": {
+    "targets": [
+      {
+        "shot": "h-01",
+        "label": "a \"Open app\"",
+        "interactive": true,
+        "primary": true,
+        "react": "moves",
+        "changed": [
+          "backgroundColor",
+          "transform"
+        ]
+      },
+      {
+        "shot": "h-02",
+        "label": "a \"Start watching\"",
+        "interactive": true,
+        "primary": true,
+        "react": "moves",
+        "changed": [
+          "backgroundColor",
+          "transform"
+        ]
+      },
+      {
+        "shot": "h-03",
+        "label": "a \"Meet Pippo\"",
+        "interactive": true,
+        "primary": true,
+        "react": "moves",
+        "changed": [
+          "backgroundColor",
+          "borderColor",
+          "backgroundPosition",
+          "transform"
+        ]
+      },
+      {
+        "shot": "h-04",
+        "label": "button \"Shuffle\"",
+        "interactive": true,
+        "primary": true,
+        "react": "none",
+        "changed": []
+      },
+      {
+        "shot": "h-05",
+        "label": "a \"NEW The Apothecary Diaries\"",
+        "interactive": true,
+        "primary": true,
+        "react": "moves",
+        "changed": [
+          "transform"
+        ]
+      },
+      {
+        "shot": "h-06",
+        "label": "footer link",
+        "interactive": true,
+        "primary": false,
+        "react": "none",
+        "changed": []
+      }
+    ],
+    "noHoverChange": [
+      "h-04 button \"Shuffle\"",
+      "h-06 footer link"
+    ],
+    "colorOnly": [],
+    "covered": [],
+    "cursorFollower": false,
+    "manual": true,
+    "note": "The standard automated hover pass lost React-rendered target handles while the hero demo changed state; these pairs were captured with stable selectors against the same production build."
+  },
+  "reduced": {
+    "hiddenText": 0,
+    "moving": false
+  },
+  "a11y": {
+    "violations": [
+      {
+        "id": "aria-command-name",
+        "impact": "serious",
+        "help": "ARIA commands must have an accessible name",
+        "count": 3,
+        "nodes": [
+          ".watch-under-actions > .ss-button[data-variant=\"ghost\"][data-leading=\"\"]",
+          ".ai-actions > .ss-button[data-variant=\"ghost\"][data-leading=\"\"]:nth-child(2)",
+          ".ai-actions > .ss-button[data-variant=\"ghost\"][data-leading=\"\"]:nth-child(3)"
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "count": 9,
+        "nodes": [
+          ".lp-strip__item:nth-child(1) (#867861 on #f5eddd, 3.7:1, needs 4.5:1)",
+          ".lp-strip__item:nth-child(2) (#867861 on #f5eddd, 3.7:1, needs 4.5:1)",
+          ".lp-strip__item:nth-child(3) (#867861 on #f5eddd, 3.7:1, needs 4.5:1)",
+          ".lp-strip__item:nth-child(4) (#867861 on #f5eddd, 3.7:1, needs 4.5:1)"
+        ]
+      }
+    ],
+    "serious": 2,
+    "contrastNeedsReview": 33
+  }
+}

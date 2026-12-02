@@ -1,0 +1,294 @@
+/* Pippo's pick for tonight, inside the closing CTA. Dark in both themes: the
+   card is a night shot, so the window on it is the app's own dark theme. The
+   window runs past the stage's right edge and the card crops it there. */
+
+.tonight-stage .ss-stage {
+  background: transparent;
+  overflow: hidden;
+}
+
+.tonight-window {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 600px;
+  height: 436px;
+  border-radius: 15px;
+  /* Hairline only: the photo already seats the window, a drop shadow reads as
+     a black halo under it. */
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.tonight-body {
+  background: var(--ss-surface);
+  overflow: hidden;
+}
+
+.tonight {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding: 15px 18px 14px;
+  background: var(--ss-surface);
+}
+
+.tonight-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tonight-eyebrow {
+  color: var(--ss-text-strong);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+
+.tonight-time {
+  color: var(--ss-text-faint);
+  font-size: 9.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tonight-ask {
+  align-self: flex-end;
+  max-width: 82%;
+  margin: 0;
+  padding: 8px 13px;
+  border: 1px solid var(--ss-line);
+  border-radius: 10px 10px 3px 10px;
+  background: var(--ss-raised);
+  color: var(--ss-text-strong);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.tonight-pick {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--ss-line);
+  border-radius: 11px;
+  background: var(--ss-raised);
+}
+
+.tonight-cover {
+  width: 72px;
+  height: 96px;
+  border-radius: 7px;
+  object-fit: cover;
+  background: var(--ss-ink-2);
+}
+
+.tonight-pick-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tonight-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ss-text-faint);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.tonight-label i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ss-success);
+  box-shadow: 0 0 0 2px var(--ss-success-soft);
+}
+
+.tonight-title {
+  overflow: hidden;
+  color: var(--ss-text-strong);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.014em;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tonight-why {
+  overflow: hidden;
+  color: var(--ss-text);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tonight-match {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  align-self: flex-start;
+  padding-top: 2px;
+}
+
+.tonight-match b {
+  color: var(--ss-success-text);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.tonight-match i {
+  color: var(--ss-text-faint);
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tonight-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tonight-start.ss-button {
+  margin-right: 3px;
+  padding-inline: 11px;
+}
+
+.tonight-start[data-variant="primary"] {
+  background: var(--ss-text-strong);
+  color: var(--ss-canvas);
+}
+
+.tonight-hint {
+  margin-left: auto;
+  color: var(--ss-text-faint);
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tonight-more {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ss-line-faint);
+  min-height: 0;
+}
+
+.tonight-more-label {
+  margin-bottom: 4px;
+  color: var(--ss-text-faint);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.tonight-row.ss-row {
+  --ss-row-title: 11px;
+  --ss-row-subtitle: 9.5px;
+  --ss-row-meta: 9px;
+  --ss-row-line: 14px;
+  --ss-row-line-2: 12px;
+  --ss-row-gap: 1px;
+  column-gap: 10px;
+  padding: 7px 0;
+}
+
+.tonight-row-art {
+  display: block;
+  width: 28px;
+  height: 38px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--ss-ink-2);
+}
+
+.tonight-row-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tonight-row .ss-row__title {
+  color: var(--ss-text-strong);
+  font-weight: 700;
+}
+
+.tonight-row .ss-row__subtitle {
+  overflow: hidden;
+  color: var(--ss-text-faint);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tonight-row-score {
+  color: var(--ss-text-faint);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Compact: the pick and the button only; the two extras are the crop. */
+
+.tonight-stage .ss-stage[data-layout="compact"] .tonight-window {
+  width: 360px;
+  height: 300px;
+  border-radius: 13px;
+}
+
+.tonight-stage .ss-stage[data-layout="compact"] .tonight {
+  gap: 9px;
+  padding: 12px 13px;
+}
+
+.tonight-stage .ss-stage[data-layout="compact"] .tonight-pick {
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 11px;
+  padding: 9px;
+}
+
+.tonight-stage .ss-stage[data-layout="compact"] .tonight-cover {
+  width: 52px;
+  height: 72px;
+}
+
+.tonight-stage .ss-stage[data-layout="compact"] .tonight-title {
+  font-size: 12.5px;
+}
+
+.tonight-stage .ss-stage[data-layout="compact"] .tonight-match,
+.tonight-stage .ss-stage[data-layout="compact"] .tonight-time,
+.tonight-stage .ss-stage[data-layout="compact"] .tonight-hint {
+  display: none;
+}
+
+.tonight-stage .ss-stage[data-layout="compact"] .tonight-ask {
+  align-self: flex-start;
+  font-size: 10px;
+}
+
+.tonight-stage .ss-stage[data-layout="compact"] .tonight-more {
+  padding-top: 8px;
+}
+
+.tonight-stage .ss-stage[data-layout="compact"] .tonight-row:last-child {
+  display: none;
+}

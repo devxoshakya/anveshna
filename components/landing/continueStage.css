@@ -1,0 +1,289 @@
+/* The continue shelf in the bento: one component, no window chrome, the
+   right edge running off the tile. */
+
+.continue-stage .ss-stage {
+  background: transparent;
+  overflow: hidden;
+}
+
+.continue-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 780px;
+  height: 430px;
+  padding: 12px 94px 14px 14px;
+  border-radius: 12px;
+  background: var(--ss-surface);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.continue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.continue-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ss-text-strong);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+
+.continue-count {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--ss-canvas);
+  color: var(--ss-text-faint);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.continue-history {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ss-text-faint);
+  font-size: 8.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.continue-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding-block: 6px;
+}
+
+.continue-row.ss-row {
+  --ss-row-title: 11.5px;
+  --ss-row-subtitle: 9.5px;
+  --ss-row-meta: 9px;
+  --ss-row-line: 15px;
+  --ss-row-line-2: 12px;
+  --ss-row-gap: 2px;
+  column-gap: 11px;
+  padding: 8px 7px;
+  border-radius: 8px;
+}
+
+.continue-row[data-hover] {
+  background: var(--ss-ink-1);
+}
+
+.continue-art {
+  display: block;
+  width: 36px;
+  height: 48px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--ss-ink-2);
+}
+
+.continue-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.continue-name {
+  display: block;
+  overflow: hidden;
+  color: var(--ss-text-strong);
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.continue-sub {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.continue-ep {
+  overflow: hidden;
+  color: var(--ss-text-faint);
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.continue-progress {
+  display: block;
+  width: 46px;
+  height: 3px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--ss-ink-3);
+  overflow: hidden;
+}
+
+.continue-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ss-accent);
+  transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.continue-trail {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.continue-left {
+  color: var(--ss-text-faint);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.continue-play.ss-button {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  border-radius: 7px;
+}
+
+.continue-play[data-variant="primary"] {
+  background: var(--ss-accent);
+  color: #fff9f0;
+}
+
+.continue-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding: 8px 6px 0;
+  border-top: 1px solid var(--ss-line-faint);
+}
+
+.continue-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ss-text-faint);
+  font-size: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.continue-sync i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ss-success);
+  box-shadow: 0 0 0 2px var(--ss-success-soft);
+}
+
+.continue-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ss-success-text);
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(3px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.continue-toast[data-show] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Compact: the tile is half the row's width, so the same five rows run in a
+   narrower panel. Nothing is dropped but the History link. */
+
+.continue-stage .ss-stage[data-layout="compact"] .continue-panel {
+  width: 400px;
+  height: 372px;
+  padding: 10px 12px 10px 12px;
+  border-radius: 11px;
+}
+
+.continue-stage .ss-stage[data-layout="compact"] .continue-head {
+  margin-bottom: 3px;
+}
+
+.continue-stage .ss-stage[data-layout="compact"] .continue-title {
+  gap: 6px;
+  font-size: 10px;
+}
+
+.continue-stage .ss-stage[data-layout="compact"] .continue-count {
+  padding: 2px 5px;
+  font-size: 6.5px;
+}
+
+.continue-stage .ss-stage[data-layout="compact"] .continue-history {
+  display: none;
+}
+
+.continue-stage .ss-stage[data-layout="compact"] .continue-list {
+  padding-block: 3px;
+}
+
+.continue-stage .ss-stage[data-layout="compact"] .continue-row.ss-row {
+  --ss-row-title: 10px;
+  --ss-row-subtitle: 8.5px;
+  --ss-row-meta: 8px;
+  --ss-row-line: 13px;
+  --ss-row-line-2: 11px;
+  column-gap: 9px;
+  padding: 6px 6px;
+}
+
+.continue-stage .ss-stage[data-layout="compact"] .continue-art {
+  width: 28px;
+  height: 38px;
+}
+
+.continue-stage .ss-stage[data-layout="compact"] .continue-progress {
+  width: 30px;
+  height: 3px;
+}
+
+.continue-stage .ss-stage[data-layout="compact"] .continue-trail {
+  gap: 8px;
+}
+
+
+.continue-stage .ss-stage[data-layout="compact"] .continue-play.ss-button {
+  width: 21px;
+  height: 21px;
+  border-radius: 6px;
+}
+
+.continue-stage .ss-stage[data-layout="compact"] .continue-foot {
+  padding-top: 6px;
+}
+
+.continue-stage .ss-stage[data-layout="compact"] .continue-sync,
+.continue-stage .ss-stage[data-layout="compact"] .continue-toast {
+  font-size: 7.5px;
+}
