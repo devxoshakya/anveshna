@@ -421,14 +421,6 @@
   opacity: 1;
 }
 
-/* The brown logomark needs a light plate to hold contrast over the night
-   hero, but only while the nav is transparent. */
-.dark .lp-nav:not([data-scrolled]) .lp-brand {
-  padding: 4px 8px;
-  border-radius: 10px;
-  background: rgba(245, 237, 221, 0.92);
-  box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.7);
-}
 
 .lp-nav__links {
   display: flex;
