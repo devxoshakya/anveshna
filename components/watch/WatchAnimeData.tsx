@@ -331,7 +331,9 @@ export const WatchAnimeData: React.FC<{ animeData: any }> = ({
               }}
             >
               <AnimeInfoImage src={animeData.image} alt='Anime Title Image' />
-              {animeData.trailer && animeData.status !== 'Not yet aired' && (
+              {animeData.trailer &&
+                animeData.status !== 'Not yet aired' &&
+                animeData.status !== 'NOT_YET_RELEASED' && (
                 <ShowTrailerButton onClick={toggleTrailer}>
                   <p>
                     <strong>TRAILER</strong>
@@ -426,11 +428,14 @@ export const WatchAnimeData: React.FC<{ animeData: any }> = ({
                       <p>
                         Status:{' '}
                         <strong>
-                          {animeData.status === 'Completed'
+                          {animeData.status === 'Completed' ||
+                          animeData.status === 'FINISHED'
                             ? 'Finished'
                             : animeData.status === 'RELEASING'
                               ? 'Airing'
-                              : animeData.status}
+                              : animeData.status === 'NOT_YET_RELEASED'
+                                ? 'Not yet aired'
+                                : animeData.status}
                         </strong>
                       </p>
                     )}

@@ -2,8 +2,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { fetchAnimeData } from "@/hooks/useApi";
-import { usePaheEpisodes } from "@/hooks/usePaheApi";
+import { fetchAnimeDetail, fetchAnimeEpisodeList } from "@/hooks/useApi";
 import { UnifiedPlayer } from "@/components/watch/video/UnifiedPlayer";
 import { EpisodeList } from "@/components/watch/EpisodeList";
 import { WatchAnimeData } from "@/components/watch/WatchAnimeData";
@@ -36,7 +35,7 @@ interface AnimeInfo {
     romaji?: string;
     userPreferred?: string;
   };
-  episodes: Episode[];
+  episodes?: number;
   totalEpisodes?: number;
   image?: string;
   cover?: string;
@@ -54,25 +53,57 @@ export default function WatchPage({ params }: PageProps) {
   const [animeId, setAnimeId] = useState<string>("");
   const [episodeNumber, setEpisodeNumber] = useState<number>(1);
   const [animeInfo, setAnimeInfo] = useState<AnimeInfo | null>(null);
+  const [episodeList, setEpisodeList] = useState<any[]>([]);
   const [currentEpisode, setCurrentEpisode] = useState<Episode | null>(null);
   const [animeLoading, setAnimeLoading] = useState(true);
   const [animeError, setAnimeError] = useState<string | null>(null);
   const [episodeError, setEpisodeError] = useState<string | null>(null);
 
-  const { data: paheEpisodesResponse, loading: episodesLoading, error: episodesError } =
-    usePaheEpisodes(animeInfo?.malId);
-
+  // Use the megaplay episode list when available, otherwise fall back to placeholder episodes.
   const episodes = useMemo<Episode[]>(() => {
-    return (paheEpisodesResponse?.episodes || []).map((episode) => ({
-      id: episode.session,
-      episode: episode.episode,
-      number: episode.episode,
-      session: episode.session,
-      title: episode.title,
-      image: episode.snapshot,
-      url: episode.link,
-    }));
-  }, [paheEpisodesResponse]);
+    if (!animeInfo) return [];
+
+    const animeTitle =
+      animeInfo.title?.english || animeInfo.title?.romaji || "Unknown Anime";
+
+    const buildEpisode = (
+      number: number,
+      title?: string,
+      image?: string,
+      createdAt?: string,
+    ): Episode => {
+      const id = `${animeInfo.id ?? animeId}::ep=${number}`;
+
+      return {
+        id,
+        episode: number,
+        number,
+        session: id,
+        title: title || `Episode ${number}`,
+        image: image || animeInfo.image || animeInfo.cover || "",
+        description: `${animeTitle} episode ${number}`,
+        createdAt: createdAt || "",
+      };
+    };
+
+    if (episodeList.length > 0) {
+      return episodeList.map((episode) =>
+        buildEpisode(
+          episode.number,
+          episode.title,
+          episode.thumbnail,
+          episode.aired,
+        ),
+      );
+    }
+
+    const totalEpisodes =
+      Number(animeInfo.totalEpisodes || animeInfo.currentEpisode || animeInfo.episodes) || 0;
+
+    return Array.from({ length: totalEpisodes }, (_, index) =>
+      buildEpisode(index + 1),
+    );
+  }, [animeInfo, animeId, episodeList]);
 
   // Resolve params and query parameters
   useEffect(() => {
@@ -110,7 +141,7 @@ export default function WatchPage({ params }: PageProps) {
     async function fetchData() {
       setAnimeLoading(true);
       try {
-        const animeData = await fetchAnimeData(animeId);
+        const animeData = await fetchAnimeDetail(animeId);
         setAnimeInfo(animeData);
         setAnimeError(null);
       } catch (err) {
@@ -124,9 +155,32 @@ export default function WatchPage({ params }: PageProps) {
   }, [animeId]);
 
   useEffect(() => {
+    if (!animeId) return;
+
+    let cancelled = false;
+    setEpisodeList([]);
+
+    fetchAnimeEpisodeList(animeId)
+      .then((list) => {
+        if (!cancelled) {
+          setEpisodeList(Array.isArray(list) ? list : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEpisodeList([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [animeId]);
+
+  useEffect(() => {
     if (!episodes.length) {
       setCurrentEpisode(null);
-      if (!episodesLoading && paheEpisodesResponse) {
+      if (!animeLoading && animeInfo) {
         setEpisodeError("No episodes were returned for this anime.");
       }
       return;
@@ -142,7 +196,7 @@ export default function WatchPage({ params }: PageProps) {
     const firstEpisode = episodes[0];
     setCurrentEpisode(firstEpisode);
     setEpisodeNumber(firstEpisode.episode);
-  }, [episodeNumber, episodes, episodesLoading, paheEpisodesResponse]);
+  }, [episodeNumber, episodes, animeLoading, animeInfo]);
 
   useEffect(() => {
     if (!animeId || episodes.length === 0) return;
@@ -236,16 +290,16 @@ export default function WatchPage({ params }: PageProps) {
     goToNextEpisode();
   }, [goToNextEpisode]);
 
-  if (animeLoading || episodesLoading) {
+  if (animeLoading) {
     return <Loader />;
   }
 
-  if (animeError || episodesError || episodeError) {
+  if (animeError || episodeError) {
     return (
       <div className="min-h-screen bg-background p-4">
         <div className="max-w-4xl mx-auto text-center py-20">
           <div className="text-destructive text-xl mb-4">
-            {animeError || episodesError || episodeError}
+            {animeError || episodeError}
           </div>
           <Link
             href="/"

@@ -12,7 +12,7 @@ function truncate(value: string, maxLength: number) {
 export default async function Head({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const baseUrl = ensureUrlEndsWithSlash(
-    process.env.NEXT_PUBLIC_BACKEND_URL || "",
+    process.env.NEXT_PUBLIC_ANVESHNA_API_URL || "",
   );
 
   let title = `Watch Anime ${id} | Anveshna`;
@@ -20,13 +20,12 @@ export default async function Head({ params }: { params: Promise<{ id: string }>
     "Watch anime on Anveshna with episode playback, related titles, and AI-powered discovery.";
 
   try {
-    const response = await fetch(
-      `${baseUrl}meta/anilist/data/${id}?provider=gogoanime`,
-      { next: { revalidate: 3600 } },
-    );
+    const response = await fetch(`${baseUrl}api/anime/${id}`, {
+      next: { revalidate: 3600 },
+    });
 
     if (response.ok) {
-      const animeData = await response.json();
+      const animeData = (await response.json())?.data;
       const animeTitle =
         animeData?.title?.english ||
         animeData?.title?.romaji ||
