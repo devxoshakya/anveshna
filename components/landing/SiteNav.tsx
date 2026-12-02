@@ -18,15 +18,18 @@ const SEARCH_GLASS = {
 export function SiteNav() {
   const { resolvedTheme, setTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     const onScroll = () => setScrolled(window.scrollY > 14);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const dark = resolvedTheme === "dark";
+  // Dark is the default, so the pre-hydration icon and label must say dark.
+  const dark = mounted ? resolvedTheme !== "light" : true;
 
   return (
     <header className="lp-nav" data-scrolled={scrolled || undefined}>
