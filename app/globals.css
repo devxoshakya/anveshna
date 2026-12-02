@@ -3,6 +3,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The page scrollbar is hidden; scrolling still works. Inner scroll areas
+   keep the thin custom bar below so they remain discoverable. */
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
 /* Custom scrollbar styles */
 * {
   scrollbar-width: thin;
@@ -143,6 +156,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);

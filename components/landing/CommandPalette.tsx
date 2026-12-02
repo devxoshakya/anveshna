@@ -100,6 +100,8 @@ export function CommandPalette() {
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -153,14 +155,44 @@ export function CommandPalette() {
 
   useEffect(() => {
     if (!open) return;
+    returnFocus.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const id = window.setTimeout(() => inputRef.current?.focus(), 60);
     return () => {
       document.body.style.overflow = previous;
       window.clearTimeout(id);
+      const target = returnFocus.current;
+      if (target?.isConnected) target.focus();
+      returnFocus.current = null;
     };
   }, [open]);
+
+  // Keep Tab inside the dialog and hand focus back to the opener on close.
+  const trapFocus = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Tab") return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const focusable = Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((node) => node.getClientRects().length > 0);
+    if (focusable.length === 0) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
 
   const items = useMemo<Item[]>(() => {
     const q = query.trim().toLowerCase();
@@ -248,8 +280,10 @@ export function CommandPalette() {
           }}
         >
           <motion.div
+            ref={panelRef}
             className="lp-palette__panel"
             role="dialog"
+            onKeyDown={trapFocus}
             aria-modal="true"
             aria-label="Search Anveshna"
             initial={reduced ? false : { opacity: 0, y: -14, scale: 0.985 }}

@@ -49,3 +49,4 @@ next-env.d.ts
 # agent / claude skills
 .claude/
 .agents/
+.jury/

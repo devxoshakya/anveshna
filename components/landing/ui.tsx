@@ -8,7 +8,9 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 
 export function useStageTheme(): "light" | "dark" {
   const { resolvedTheme } = useTheme();
-  return resolvedTheme === "dark" ? "dark" : "light";
+  // Assume dark until the stored preference resolves, so stages never paint
+  // the light palette on a first visit.
+  return resolvedTheme === "light" ? "light" : "dark";
 }
 
 export function Reveal({
