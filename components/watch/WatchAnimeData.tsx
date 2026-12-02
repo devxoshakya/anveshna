@@ -201,29 +201,6 @@ const MalAnilistSvg = styled.div`
   }
 `;
 
-const ShowMoreButton = styled.button`
-  background-color: var(--global-div);
-  color: #828181;
-  display: flex;
-  border: none;
-  padding: 0.5rem;
-  border-radius: var(--global-border-radius);
-  margin: 0.5rem 0;
-  text-align: left;
-  &:hover,
-  &:active,
-  &:focus {
-    background-color: var(--global-div);
-  }
-  transition:
-    color 0.3s ease,
-    transform 0.2s ease-in-out;
-  @media (max-width: 500px) {
-    margin: 0rem;
-    margin-top: 1rem;
-  }
-`;
-
 const IframeTrailer = styled.iframe`
   aspect-ratio: 16/9;
   margin-bottom: 2rem;
@@ -273,21 +250,7 @@ const TrailerOverlayContent = styled.div`
 export const WatchAnimeData: React.FC<{ animeData: any }> = ({
   animeData,
 }) => {
-  const [isDescriptionExpanded, setDescriptionExpanded] = useState(false);
   const [showTrailer, setShowTrailer] = useState(false);
-
-  const getAnimeIdFromUrl = () => {
-    const pathParts = window.location.pathname.split('/');
-    return pathParts[2];
-  };
-
-  const toggleDescription = () => {
-    setDescriptionExpanded(!isDescriptionExpanded);
-  };
-
-  useEffect(() => {
-    setDescriptionExpanded(false);
-  }, [getAnimeIdFromUrl()]);
 
   const removeHTMLTags = (description: string): string => {
     return description.replace(/<[^>]+>/g, '').replace(/\([^)]*\)/g, '');
@@ -394,12 +357,7 @@ export const WatchAnimeData: React.FC<{ animeData: any }> = ({
               {!isScreenUnder500px() && animeData.description && (
                 <AnimeDataText>
                   <p className='Description'>
-                    <ShowMoreButton onClick={toggleDescription}>
-                      {isDescriptionExpanded
-                        ? removeHTMLTags(animeData.description)
-                        : `${removeHTMLTags(animeData.description).substring(0, 100)}...`}
-                      {isDescriptionExpanded ? '[Show Less]' : '[Show More]'}
-                    </ShowMoreButton>
+                    {removeHTMLTags(animeData.description)}
                   </p>
                 </AnimeDataText>
               )}
@@ -542,12 +500,7 @@ export const WatchAnimeData: React.FC<{ animeData: any }> = ({
             <AnimeDataText>
               <p className='Description'>
                 <strong>Description: </strong>
-                <ShowMoreButton onClick={toggleDescription}>
-                  {isDescriptionExpanded
-                    ? removeHTMLTags(animeData.description)
-                    : `${removeHTMLTags(animeData.description).substring(0, 150)}...`}
-                  {isDescriptionExpanded ? '[Show Less]' : '[Show More]'}
-                </ShowMoreButton>
+                {removeHTMLTags(animeData.description)}
               </p>
             </AnimeDataText>
           )}

@@ -500,14 +500,14 @@ function normalizeAnimeDetailResponse(payload: any) {
     const data = payload?.data || payload;
     if (!data || typeof data !== 'object') return data;
 
+    const firstStudio =
+        (data.studios || []).find((studio: any) => studio?.name)?.name || null;
+
     return {
         ...data,
         seasonYear: data.year ?? data.seasonYear ?? null,
         averageScore: data.rating ?? data.averageScore ?? null,
-        studios: (data.studios || [])
-            .map((studio: any) => studio?.name)
-            .filter(Boolean)
-            .join(', ') || null,
+        studios: firstStudio,
         relations: (data.relations || []).map((relation: any) =>
             relation?.media
                 ? { ...relation.media, relationType: relation.relationType }
