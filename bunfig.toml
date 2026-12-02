@@ -1,4 +1,4 @@
 [test]
-preload = ["./test-setup.ts"]
+preload = ["./test-setup-dom.ts", "./test-setup.ts"]
 coverage = true
 coverageDir = "./coverage"

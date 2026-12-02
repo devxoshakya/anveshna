@@ -1,11 +1,32 @@
 {
-  "version": 1,
+  "version": 2,
   "skills": {
+    "impeccable": {
+      "source": "pbakaus/impeccable",
+      "commit": "be9e2608003a9eb5248ce021c92789c014fd3360",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "computedHash": "234be67eac266e5641ca94c04a1e13a8bc8d811ae6913db63a899cac5fc7fd41"
+    },
+    "jury": {
+      "source": "juliobsz/skills",
+      "commit": "65131d38dc5206b7cac77464fe98b40137d1a5fc",
+      "sourceType": "github",
+      "skillPath": "jury/SKILL.md",
+      "computedHash": "651bb0df693a04c67be6d13baa6c9420da86e32af1b70f451163259bf656ed5b"
+    },
     "seo-audit": {
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github",
       "skillPath": "skills/seo-audit/SKILL.md",
-      "computedHash": "f2dc52130189068981f21e1c0bdc4471ac7cd9b08d8a1320604411aa0f950385"
+      "computedHash": "b81c7e311eca5c1cfde0f765a4864da5ebf14fcecc5a86ebb4f28a9cd24a9931"
+    },
+    "stageshow": {
+      "source": "benjitaylor/skills",
+      "commit": "299140fafd08df55a9c234e610c3f64af3f45531",
+      "sourceType": "github",
+      "skillPath": "stageshow/SKILL.md",
+      "computedHash": "faaf72b41c206b98da5788093eb07fcdceb80dee90b5dc6dd921048196279474"
     }
   }
 }

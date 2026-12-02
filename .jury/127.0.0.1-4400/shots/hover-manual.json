@@ -1,0 +1,57 @@
+[
+  {
+    "sel": ".lp-nav__cta",
+    "rest": "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/h-01-rest.png",
+    "hover": "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/h-01-hover.png",
+    "react": "moves",
+    "changed": [
+      "backgroundColor",
+      "transform"
+    ]
+  },
+  {
+    "sel": ".lp-hero__actions a:nth-child(1)",
+    "rest": "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/h-02-rest.png",
+    "hover": "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/h-02-hover.png",
+    "react": "moves",
+    "changed": [
+      "backgroundColor",
+      "transform"
+    ]
+  },
+  {
+    "sel": ".lp-hero__actions a:nth-child(2)",
+    "rest": "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/h-03-rest.png",
+    "hover": "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/h-03-hover.png",
+    "react": "moves",
+    "changed": [
+      "backgroundColor",
+      "borderColor",
+      "backgroundPosition",
+      "transform"
+    ]
+  },
+  {
+    "sel": ".lp-cta__shuffle",
+    "rest": "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/h-04-rest.png",
+    "hover": "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/h-04-hover.png",
+    "react": "none",
+    "changed": []
+  },
+  {
+    "sel": ".lp-tile--collection .lp-collection__cover",
+    "rest": "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/h-05-rest.png",
+    "hover": "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/h-05-hover.png",
+    "react": "moves",
+    "changed": [
+      "transform"
+    ]
+  },
+  {
+    "sel": ".lp-footer a",
+    "rest": "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/h-06-rest.png",
+    "hover": "/home/devxoshakya/Videos/anveshna/.jury/127.0.0.1-4400/shots/h-06-hover.png",
+    "react": "none",
+    "changed": []
+  }
+]
