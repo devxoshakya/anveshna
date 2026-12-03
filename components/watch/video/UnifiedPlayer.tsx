@@ -6,7 +6,6 @@ import { TbPlayerTrackPrev, TbPlayerTrackNext } from "react-icons/tb";
 import { FaCheck } from "react-icons/fa";
 import { RiCheckboxBlankFill } from "react-icons/ri";
 import { Player } from "./Player";
-import { NextEpisodeButton } from "./NextEpisodeButton";
 
 const Button = styled.button<{ $active?: boolean }>`
   padding: 0.25rem;
@@ -124,7 +123,6 @@ export function UnifiedPlayer(props: UnifiedPlayerProps) {
         episodeNumber={episodeNumber}
         language={language}
         hasNextEpisode={hasNextEpisode}
-        nextEpisodeNumber={nextEpisodeNumber}
         onPrevEpisode={onPrevEpisode}
         onNextEpisode={onNextEpisode}
         animeTitle={animeTitle}
@@ -157,7 +155,6 @@ type IframePlayerProps = {
   episodeNumber?: string;
   language: string;
   hasNextEpisode: boolean;
-  nextEpisodeNumber?: number;
   onPrevEpisode: () => void;
   onNextEpisode: () => void;
   animeTitle?: string;
@@ -168,15 +165,13 @@ function IframePlayer({
   episodeNumber,
   language,
   hasNextEpisode,
-  nextEpisodeNumber,
   onPrevEpisode,
   onNextEpisode,
   animeTitle,
 }: IframePlayerProps) {
   const [autoNext, setAutoNext] = useState(true);
-  const [showNextButton, setShowNextButton] = useState(false);
   const autoNextHandledRef = useRef(false);
-  const showNextButtonRef = useRef(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const iframeSrc = useMemo(
     () => buildMegaPlayEmbedUrl(anilistId, episodeNumber, language),
@@ -184,14 +179,13 @@ function IframePlayer({
   );
 
   useEffect(() => {
-    setShowNextButton(false);
-    showNextButtonRef.current = false;
     autoNextHandledRef.current = false;
   }, [iframeSrc]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (!event.origin.includes("megaplay.buzz")) return;
+      if (event.source !== iframeRef.current?.contentWindow) return;
 
       let data = event.data;
       if (typeof data === "string") {
@@ -203,26 +197,10 @@ function IframePlayer({
       }
       if (!data || typeof data !== "object") return;
 
-      const time = Number(data.time ?? data.currentTime);
-      const duration = Number(data.duration);
-      const playbackRatio =
-        Number.isFinite(time) && Number.isFinite(duration) && duration > 0
-          ? time / duration
-          : 0;
-
-      if (hasNextEpisode && playbackRatio >= 0.9 && !showNextButtonRef.current) {
-        showNextButtonRef.current = true;
-        setShowNextButton(true);
-      }
-
-      if (data.event === "complete" && hasNextEpisode) {
-        showNextButtonRef.current = true;
-        setShowNextButton(true);
-
-        if (autoNext && !autoNextHandledRef.current) {
-          autoNextHandledRef.current = true;
-          onNextEpisode();
-        }
+      if (data.event === "complete" && hasNextEpisode && autoNext) {
+        if (autoNextHandledRef.current) return;
+        autoNextHandledRef.current = true;
+        onNextEpisode();
       }
     };
 
@@ -230,12 +208,10 @@ function IframePlayer({
     return () => window.removeEventListener("message", handleMessage);
   }, [autoNext, hasNextEpisode, onNextEpisode]);
 
-  const handlePlayNext = () => {
+  const handleManualNext = () => {
     if (!hasNextEpisode || autoNextHandledRef.current) return;
 
     autoNextHandledRef.current = true;
-    showNextButtonRef.current = false;
-    setShowNextButton(false);
     onNextEpisode();
   };
 
@@ -245,6 +221,7 @@ function IframePlayer({
         <IframeContainer>
           {iframeSrc ? (
             <iframe
+              ref={iframeRef}
               src={iframeSrc}
               title={`${animeTitle || "Anime"} - Episode ${episodeNumber}`}
               width="100%"
@@ -258,11 +235,6 @@ function IframePlayer({
             </div>
           )}
         </IframeContainer>
-        <NextEpisodeButton
-          show={showNextButton}
-          episodeNumber={nextEpisodeNumber}
-          onClick={handlePlayNext}
-        />
       </PlayerContainer>
 
       <div
@@ -286,7 +258,7 @@ function IframePlayer({
           <TbPlayerTrackPrev className="mt-0.5" /> Prev
         </Button>
 
-        <Button onClick={handlePlayNext} className="flex gap-1">
+        <Button onClick={handleManualNext} className="flex gap-1">
           <TbPlayerTrackNext className="mt-0.5" /> Next
         </Button>
       </div>

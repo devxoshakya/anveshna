@@ -321,6 +321,7 @@ export function Player({
    const waiting = useMediaState('waiting',player);
   const canPlay = useMediaState('canPlay',player);
   const seeking = useMediaState('seeking',player);
+  const controlsVisible = useMediaState('controlsVisible', player);
   const [src, setSrc] = useState<string>("");
   const [subtitles, setSubtitles] = useState<any>([]);
   const [sources, setSources] = useState<AnimeStreamSource[]>([]);
@@ -383,12 +384,16 @@ export function Player({
         const url = track?.proxyUrl || track?.url || "";
         if (!url) return false;
 
-        // Megaplay exposes preview thumbnails as a VTT entry; it is not a subtitle.
+        // Megaplay exposes preview thumbnails as the last VTT entry; it is not a subtitle.
         const kind = String((track as { kind?: string })?.kind || "").toLowerCase();
+        const label = String(track?.label || track?.lang || "").toLowerCase();
+        const normalizedUrl = url.toLowerCase();
         return (
           kind !== "thumbnails" &&
-          !/thumbnails?/i.test(url) &&
-          !/\/preview\//i.test(url)
+          label !== "thumbnails" &&
+          !normalizedUrl.includes("thumbnails") &&
+          !normalizedUrl.includes("/preview/") &&
+          !normalizedUrl.includes("%2fpreview%2f")
         );
       })
       .map((track: AnimeStreamSubtitle) => ({
@@ -868,20 +873,21 @@ export function Player({
               ),
             }}
           />
-        </MediaPlayer>
 
-        {playerFeedback && (
-          <PlayerFeedback
-            key={playerFeedback.id}
-            variant={playerFeedback.variant}
+          {playerFeedback && (
+            <PlayerFeedback
+              key={playerFeedback.id}
+              variant={playerFeedback.variant}
+            />
+          )}
+
+          <NextEpisodeButton
+            show={showNextButton}
+            visible={controlsVisible}
+            episodeNumber={nextEpisodeNumber}
+            onClick={handlePlayNext}
           />
-        )}
-
-        <NextEpisodeButton
-          show={showNextButton}
-          episodeNumber={nextEpisodeNumber}
-          onClick={handlePlayNext}
-        />
+        </MediaPlayer>
       </div>
       
       <div
