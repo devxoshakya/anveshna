@@ -13,7 +13,6 @@ test('renders EpisodeList component', () => {
             episodes={mockEpisodes} 
             selectedEpisodeId={mockEpisodes[0].id}
             onEpisodeSelect={() => {}}
-            maxListHeight="400px"
         />
     );
     expect(container).toBeTruthy();
