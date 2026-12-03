@@ -1,31 +1,47 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./PlayerStyles.css";
 import {
   isHLSProvider,
+  MEDIA_KEY_SHORTCUTS,
   MediaPlayer,
   MediaProvider,
   Poster,
+  SeekButton,
   Track,
+  type MediaKeyShortcuts,
   type MediaProviderAdapter,
   type MediaProviderChangeEvent,
   type MediaPlayerInstance,
   type PlayerSrc,
+  useMediaPlayer,
   useMediaState,
 } from "@vidstack/react";
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 import {
   fetchAnimeStreams,
   type AnimeStreamSource,
   type AnimeStreamSubtitle,
 } from "@/hooks/useApi";
-import { NextEpisodeOverlay } from "./NextEpisodeOverlay";
+import { NextEpisodeButton } from "./NextEpisodeButton";
 import {
   DefaultAudioLayout,
   defaultLayoutIcons,
   DefaultVideoLayout,
 } from "@vidstack/react/player/layouts/default";
-import { TbPlayerTrackPrev, TbPlayerTrackNext } from "react-icons/tb";
-import { FaCheck } from "react-icons/fa6";
+import {
+  TbCamera,
+  TbPlayerTrackPrev,
+  TbPlayerTrackNext,
+  TbRewindBackward10,
+  TbRewindForward10,
+} from "react-icons/tb";
+import {
+  FaAnglesLeft,
+  FaAnglesRight,
+  FaCheck,
+  FaPause,
+  FaPlay,
+} from "react-icons/fa6";
 import { RiCheckboxBlankFill } from "react-icons/ri";
 import { CustomLoader } from "./Loader";
 
@@ -58,6 +74,202 @@ const Button = styled.button<{ $autoskip?: boolean }>`
     }
   `}
 `;
+
+const PLAYER_KEY_SHORTCUTS: MediaKeyShortcuts = {
+  ...MEDIA_KEY_SHORTCUTS,
+  // J/K/L are handled globally so they work without the player being focused.
+  togglePaused: "Space",
+  seekBackward: "ArrowLeft",
+  seekForward: "ArrowRight",
+};
+
+type PlayerFeedbackVariant = "back" | "forward" | "play" | "pause";
+
+const playerFeedbackPulse = keyframes`
+  0% {
+    opacity: 0;
+    transform: scale(0.68);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  60% {
+    opacity: 0.92;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.24);
+  }
+`;
+
+const PlayerFeedbackAnchor = styled.div<{
+  $position: "left" | "center" | "right";
+}>`
+  position: absolute;
+  top: 50%;
+  left: ${({ $position }) =>
+    $position === "left" ? "25%" : $position === "right" ? "75%" : "50%"};
+  z-index: 35;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+`;
+
+const PlayerFeedbackCircle = styled.div<{ $variant: PlayerFeedbackVariant }>`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: ${({ $variant }) =>
+    $variant === "play" || $variant === "pause" ? "0" : "0.25rem"};
+  width: 6rem;
+  height: 6rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  will-change: transform, opacity;
+  animation: ${playerFeedbackPulse} 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  svg {
+    width: ${({ $variant }) =>
+      $variant === "play" || $variant === "pause" ? "2.4rem" : "1.7rem"};
+    height: ${({ $variant }) =>
+      $variant === "play" || $variant === "pause" ? "2.4rem" : "1.7rem"};
+  }
+
+  span {
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.01em;
+  }
+
+  @media (max-width: 640px) {
+    width: 5rem;
+    height: 5rem;
+
+    svg {
+      width: ${({ $variant }) =>
+        $variant === "play" || $variant === "pause" ? "2rem" : "1.5rem"};
+      height: ${({ $variant }) =>
+        $variant === "play" || $variant === "pause" ? "2rem" : "1.5rem"};
+    }
+
+    span {
+      font-size: 0.72rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+function PlayerFeedback({ variant }: { variant: PlayerFeedbackVariant }) {
+  const isSeek = variant === "back" || variant === "forward";
+  const position =
+    variant === "back" ? "left" : variant === "forward" ? "right" : "center";
+
+  return (
+    <PlayerFeedbackAnchor $position={position}>
+      <PlayerFeedbackCircle $variant={variant} data-feedback={variant}>
+        {variant === "back" && <FaAnglesLeft />}
+        {variant === "forward" && <FaAnglesRight />}
+        {variant === "play" && <FaPlay />}
+        {variant === "pause" && <FaPause />}
+        {isSeek && <span>{variant === "back" ? "-10s" : "+10s"}</span>}
+      </PlayerFeedbackCircle>
+    </PlayerFeedbackAnchor>
+  );
+}
+
+function PlayerRightControls({
+  fileName,
+  onSeekFeedback,
+}: {
+  fileName: string;
+  onSeekFeedback: (direction: "back" | "forward") => void;
+}) {
+  return (
+    <span className="flex items-center">
+      <SeekButton
+        seconds={-10}
+        className="vds-seek-button vds-button"
+        aria-label="Seek backward 10 seconds"
+        title="Back 10 seconds"
+        onClick={() => onSeekFeedback("back")}
+      >
+        <TbRewindBackward10 className="vds-icon" />
+      </SeekButton>
+      <SeekButton
+        seconds={10}
+        className="vds-seek-button vds-button"
+        aria-label="Seek forward 10 seconds"
+        title="Forward 10 seconds"
+        onClick={() => onSeekFeedback("forward")}
+      >
+        <TbRewindForward10 className="vds-icon" />
+      </SeekButton>
+      <ScreenshotButton fileName={fileName} />
+    </span>
+  );
+}
+
+function ScreenshotButton({ fileName }: { fileName: string }) {
+  const player = useMediaPlayer();
+
+  const handleScreenshot = () => {
+    const video = player?.el?.querySelector("video");
+    if (!(video instanceof HTMLVideoElement) || !video.videoWidth) return;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+
+    try {
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    } catch {
+      // The canvas is tainted when the stream is served without CORS headers.
+      return;
+    }
+
+    const safeName =
+      fileName
+        .replace(/[^a-z0-9-_]+/gi, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "") || "anveshna";
+
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${safeName}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, "image/png");
+  };
+
+  return (
+    <button
+      type="button"
+      className="vds-button"
+      onClick={handleScreenshot}
+      aria-label="Save screenshot"
+      title="Screenshot"
+    >
+      <TbCamera className="vds-icon" />
+    </button>
+  );
+}
 
 type PlayerProps = {
   episodeId: string;
@@ -130,10 +342,30 @@ export function Player({
   const [autoNext, setAutoNext] = useState<boolean>(true);
   const [autoSkip, setAutoSkip] = useState<boolean>(false);
   const [showLoader, setShowLoader] = useState<boolean>(true);
-  const [showNext, setShowNext] = useState<boolean>(false);
-  const [nextCountdown, setNextCountdown] = useState<number | null>(null);
-  const nextPromptedRef = useRef(false);
-  const nextCancelledRef = useRef(false);
+  const [showNextButton, setShowNextButton] = useState<boolean>(false);
+  const showNextButtonRef = useRef(false);
+  const nextNavigationRef = useRef(false);
+  const [playerFeedback, setPlayerFeedback] = useState<{
+    variant: PlayerFeedbackVariant;
+    id: number;
+  } | null>(null);
+  const playerFeedbackIdRef = useRef(0);
+  const playerFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+
+  const showPlayerFeedback = useCallback((variant: PlayerFeedbackVariant) => {
+    playerFeedbackIdRef.current += 1;
+    setPlayerFeedback({ variant, id: playerFeedbackIdRef.current });
+
+    if (playerFeedbackTimerRef.current) {
+      clearTimeout(playerFeedbackTimerRef.current);
+    }
+    playerFeedbackTimerRef.current = setTimeout(() => {
+      setPlayerFeedback(null);
+      playerFeedbackTimerRef.current = null;
+    }, 850);
+  }, []);
 
   const resolveMediaUrl = (value: any) =>
     typeof value === "string" ? value : value?.url || value?.file || "";
@@ -150,8 +382,14 @@ export function Player({
       .filter((track: AnimeStreamSubtitle) => {
         const url = track?.proxyUrl || track?.url || "";
         if (!url) return false;
+
         // Megaplay exposes preview thumbnails as a VTT entry; it is not a subtitle.
-        return !/thumbnails?/i.test(url);
+        const kind = String((track as { kind?: string })?.kind || "").toLowerCase();
+        return (
+          kind !== "thumbnails" &&
+          !/thumbnails?/i.test(url) &&
+          !/\/preview\//i.test(url)
+        );
       })
       .map((track: AnimeStreamSubtitle) => ({
         ...track,
@@ -172,10 +410,9 @@ export function Player({
 
     // Reset VTT generation flag for new episode
     setVttGenerated(false);
-    setShowNext(false);
-    setNextCountdown(null);
-    nextPromptedRef.current = false;
-    nextCancelledRef.current = false;
+    setShowNextButton(false);
+    showNextButtonRef.current = false;
+    nextNavigationRef.current = false;
 
     // Main fetch - handles sources, subtitles, AND intro/outro data
     fetchAndSetAnimeSource();
@@ -198,6 +435,67 @@ export function Player({
       player.current.currentTime = currentTime;
     }
   }, [currentTime, canPlay]);
+
+  useEffect(() => {
+    return () => {
+      if (playerFeedbackTimerRef.current) {
+        clearTimeout(playerFeedbackTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          "input, textarea, select, [contenteditable='true'], [role='textbox']",
+        )
+      ) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      if (key !== "j" && key !== "k" && key !== "l") return;
+
+      const media = player.current;
+      if (!media) return;
+
+      event.preventDefault();
+
+      if (key === "k") {
+        if (media.paused) {
+          showPlayerFeedback("play");
+          void media.play().catch(() => {});
+        } else {
+          showPlayerFeedback("pause");
+          void media.pause().catch(() => {});
+        }
+        return;
+      }
+
+      const delta = key === "j" ? -10 : 10;
+      showPlayerFeedback(key === "j" ? "back" : "forward");
+
+      const duration = Number.isFinite(media.duration) ? media.duration : 0;
+      media.currentTime = Math.max(
+        0,
+        Math.min(duration || Infinity, media.currentTime + delta),
+      );
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showPlayerFeedback]);
 
   function onProviderChange(
     provider: MediaProviderAdapter | null,
@@ -262,16 +560,11 @@ export function Player({
         }
       }
 
-      if (
-        hasNextEpisode &&
-        duration > 0 &&
-        currentTime > 0 &&
-        !nextPromptedRef.current &&
-        duration - currentTime <= 20
-      ) {
-        nextPromptedRef.current = true;
-        setShowNext(true);
-        if (autoNext) setNextCountdown(10);
+      const shouldShowNext =
+        hasNextEpisode && duration > 0 && currentTime / duration >= 0.9;
+      if (shouldShowNext !== showNextButtonRef.current) {
+        showNextButtonRef.current = shouldShowNext;
+        setShowNextButton(shouldShowNext);
       }
     }
   }
@@ -473,35 +766,23 @@ export function Player({
   const toggleAutoSkip = () => setAutoSkip(!autoSkip);
 
   const handlePlayNext = () => {
-    setShowNext(false);
-    setNextCountdown(null);
+    if (!hasNextEpisode || nextNavigationRef.current) return;
+
+    nextNavigationRef.current = true;
+    showNextButtonRef.current = false;
+    setShowNextButton(false);
     onNextEpisode();
   };
 
-  const handleCancelNext = () => {
-    nextCancelledRef.current = true;
-    nextPromptedRef.current = true;
-    setShowNext(false);
-    setNextCountdown(null);
-  };
-
-  useEffect(() => {
-    if (!showNext || nextCountdown === null) return;
-
-    if (nextCountdown <= 0) {
-      setShowNext(false);
-      setNextCountdown(null);
-      if (autoNext && !nextCancelledRef.current) onNextEpisode();
-      return;
+  const handlePlaybackEnded = async () => {
+    if (hasNextEpisode) {
+      showNextButtonRef.current = true;
+      setShowNextButton(true);
     }
 
-    const timer = setTimeout(() => setNextCountdown(nextCountdown - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [showNext, nextCountdown, autoNext, onNextEpisode]);
+    if (!autoNext || !hasNextEpisode || nextNavigationRef.current) return;
 
-  const handlePlaybackEnded = async () => {
-    if (!autoNext || nextCancelledRef.current) return;
-
+    nextNavigationRef.current = true;
     try {
       player.current?.pause();
 
@@ -534,6 +815,7 @@ export function Player({
           autoPlay={autoPlay}
           crossOrigin
           playsInline
+          keyShortcuts={PLAYER_KEY_SHORTCUTS}
           onLoadedMetadata={onLoadedMetadata}
           onProviderChange={onProviderChange}
           onTimeUpdate={onTimeUpdate}
@@ -575,15 +857,30 @@ export function Player({
           {showLoader && <CustomLoader />}
           
           <DefaultAudioLayout icons={defaultLayoutIcons} />
-          <DefaultVideoLayout icons={defaultLayoutIcons} />
+          <DefaultVideoLayout
+            icons={defaultLayoutIcons}
+            slots={{
+              downloadButton: (
+                <PlayerRightControls
+                  fileName={`${animeVideoTitle || "anveshna"}-episode-${episodeNumber || "1"}`}
+                  onSeekFeedback={showPlayerFeedback}
+                />
+              ),
+            }}
+          />
         </MediaPlayer>
 
-        <NextEpisodeOverlay
-          show={showNext}
-          countdown={nextCountdown}
-          nextEpisodeNumber={nextEpisodeNumber}
-          onPlayNext={handlePlayNext}
-          onCancel={handleCancelNext}
+        {playerFeedback && (
+          <PlayerFeedback
+            key={playerFeedback.id}
+            variant={playerFeedback.variant}
+          />
+        )}
+
+        <NextEpisodeButton
+          show={showNextButton}
+          episodeNumber={nextEpisodeNumber}
+          onClick={handlePlayNext}
         />
       </div>
       
@@ -610,7 +907,7 @@ export function Player({
         <Button className="flex gap-1" onClick={onPrevEpisode}>
           <TbPlayerTrackPrev className="mt-[2px]" /> Prev
         </Button>
-        <Button onClick={onNextEpisode} className="flex gap-1">
+        <Button onClick={handlePlayNext} className="flex gap-1">
           <TbPlayerTrackNext className="mt-[2px]" /> Next
         </Button>
         <Button onClick={toggleAutoNext} className="flex gap-1">

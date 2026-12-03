@@ -6,7 +6,7 @@ import { TbPlayerTrackPrev, TbPlayerTrackNext } from "react-icons/tb";
 import { FaCheck } from "react-icons/fa";
 import { RiCheckboxBlankFill } from "react-icons/ri";
 import { Player } from "./Player";
-import { NextEpisodeOverlay } from "./NextEpisodeOverlay";
+import { NextEpisodeButton } from "./NextEpisodeButton";
 
 const Button = styled.button<{ $active?: boolean }>`
   padding: 0.25rem;
@@ -125,7 +125,6 @@ export function UnifiedPlayer(props: UnifiedPlayerProps) {
         language={language}
         hasNextEpisode={hasNextEpisode}
         nextEpisodeNumber={nextEpisodeNumber}
-        onEpisodeEnd={onEpisodeEnd}
         onPrevEpisode={onPrevEpisode}
         onNextEpisode={onNextEpisode}
         animeTitle={animeTitle}
@@ -159,7 +158,6 @@ type IframePlayerProps = {
   language: string;
   hasNextEpisode: boolean;
   nextEpisodeNumber?: number;
-  onEpisodeEnd: () => Promise<void>;
   onPrevEpisode: () => void;
   onNextEpisode: () => void;
   animeTitle?: string;
@@ -171,16 +169,14 @@ function IframePlayer({
   language,
   hasNextEpisode,
   nextEpisodeNumber,
-  onEpisodeEnd,
   onPrevEpisode,
   onNextEpisode,
   animeTitle,
 }: IframePlayerProps) {
   const [autoNext, setAutoNext] = useState(true);
-  const [showNext, setShowNext] = useState(false);
-  const [countdown, setCountdown] = useState<number | null>(null);
-  const cancelledRef = useRef(false);
-  const promptedRef = useRef(false);
+  const [showNextButton, setShowNextButton] = useState(false);
+  const autoNextHandledRef = useRef(false);
+  const showNextButtonRef = useRef(false);
 
   const iframeSrc = useMemo(
     () => buildMegaPlayEmbedUrl(anilistId, episodeNumber, language),
@@ -188,10 +184,9 @@ function IframePlayer({
   );
 
   useEffect(() => {
-    setShowNext(false);
-    setCountdown(null);
-    cancelledRef.current = false;
-    promptedRef.current = false;
+    setShowNextButton(false);
+    showNextButtonRef.current = false;
+    autoNextHandledRef.current = false;
   }, [iframeSrc]);
 
   useEffect(() => {
@@ -210,55 +205,38 @@ function IframePlayer({
 
       const time = Number(data.time ?? data.currentTime);
       const duration = Number(data.duration);
+      const playbackRatio =
+        Number.isFinite(time) && Number.isFinite(duration) && duration > 0
+          ? time / duration
+          : 0;
 
-      if (
-        hasNextEpisode &&
-        !promptedRef.current &&
-        Number.isFinite(time) &&
-        Number.isFinite(duration) &&
-        duration > 0 &&
-        duration - time <= 20
-      ) {
-        promptedRef.current = true;
-        setShowNext(true);
-        if (autoNext) setCountdown(10);
+      if (hasNextEpisode && playbackRatio >= 0.9 && !showNextButtonRef.current) {
+        showNextButtonRef.current = true;
+        setShowNextButton(true);
       }
 
       if (data.event === "complete" && hasNextEpisode) {
-        setShowNext(true);
-        if (autoNext) setCountdown(10);
+        showNextButtonRef.current = true;
+        setShowNextButton(true);
+
+        if (autoNext && !autoNextHandledRef.current) {
+          autoNextHandledRef.current = true;
+          onNextEpisode();
+        }
       }
     };
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [autoNext, hasNextEpisode]);
-
-  useEffect(() => {
-    if (!showNext || countdown === null) return;
-
-    if (countdown <= 0) {
-      setShowNext(false);
-      setCountdown(null);
-      if (autoNext && !cancelledRef.current) onNextEpisode();
-      return;
-    }
-
-    const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [showNext, countdown, autoNext, onNextEpisode]);
+  }, [autoNext, hasNextEpisode, onNextEpisode]);
 
   const handlePlayNext = () => {
-    setShowNext(false);
-    setCountdown(null);
-    onNextEpisode();
-  };
+    if (!hasNextEpisode || autoNextHandledRef.current) return;
 
-  const handleCancelNext = () => {
-    cancelledRef.current = true;
-    promptedRef.current = true;
-    setShowNext(false);
-    setCountdown(null);
+    autoNextHandledRef.current = true;
+    showNextButtonRef.current = false;
+    setShowNextButton(false);
+    onNextEpisode();
   };
 
   return (
@@ -279,14 +257,12 @@ function IframePlayer({
               No stream available for this episode.
             </div>
           )}
-          <NextEpisodeOverlay
-            show={showNext}
-            countdown={countdown}
-            nextEpisodeNumber={nextEpisodeNumber}
-            onPlayNext={handlePlayNext}
-            onCancel={handleCancelNext}
-          />
         </IframeContainer>
+        <NextEpisodeButton
+          show={showNextButton}
+          episodeNumber={nextEpisodeNumber}
+          onClick={handlePlayNext}
+        />
       </PlayerContainer>
 
       <div
@@ -310,12 +286,8 @@ function IframePlayer({
           <TbPlayerTrackPrev className="mt-0.5" /> Prev
         </Button>
 
-        <Button onClick={onNextEpisode} className="flex gap-1">
+        <Button onClick={handlePlayNext} className="flex gap-1">
           <TbPlayerTrackNext className="mt-0.5" /> Next
-        </Button>
-
-        <Button onClick={() => void onEpisodeEnd()} className="flex gap-1">
-          Skip to next
         </Button>
       </div>
     </>
