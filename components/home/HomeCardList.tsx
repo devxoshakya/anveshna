@@ -5,6 +5,7 @@ import { TbCards } from "react-icons/tb";
 import { FaStar, FaCalendarAlt } from "react-icons/fa";
 import { StatusIndicator } from "@/components/shared/StatusIndicator";
 import { MdKeyboardArrowRight } from "react-icons/md";
+import { getMediaHref } from "@/lib/utils";
 
 // Outer container with 1px border
 const SidebarStyled = styled.div`
@@ -12,12 +13,13 @@ const SidebarStyled = styled.div`
   margin: 0;
   padding: 1rem;
   background-color: var(--list-background);
+  width: 100%;
   max-width: 24rem;
   border-style: var(--tw-border-style);
   border-width: 1px;
   border-radius: 8px;
   overflow: hidden;
-  @media (max-width: 1000px) {
+  @media (max-width: 1280px) {
     max-width: unset;
   }
 `;
@@ -156,8 +158,10 @@ interface AnimeData {
   image?: string;
   coverImage?: string;
   type?: string;
+  format?: string;
   status?: string;
   releaseDate?: string;
+  year?: number;
   currentEpisode?: number;
   totalEpisodes?: number;
   rating?: number;
@@ -185,27 +189,31 @@ export const HomeSideBar: React.FC<{
 
   const displayedAnime = windowWidth <= 500 ? animeData.slice(0, 5) : animeData;
 
- animeData.forEach(element => {
-  console.log(element.status);
- });
-
   return (
     <SidebarStyled>
       <div className="flex items-center justify-start mb-2">
         <MdKeyboardArrowRight className="h-6 w-6 mb-1 m-0" />
         <h2 className="text-lg font-bold">{title}</h2>
       </div>
-      {displayedAnime.map((anime: AnimeData, index) => (
+      {displayedAnime.map((anime: AnimeData, index) => {
+        const href = getMediaHref(anime);
+        const isExternal = href.startsWith("http");
+
+        return (
         <Link
-          href={`/watch/${anime.id}`}
+          href={href}
           key={anime.id}
+          target={isExternal ? "_blank" : undefined}
+          rel={isExternal ? "noopener noreferrer" : undefined}
           style={{ textDecoration: "none", color: "inherit" }}
           title={`${
             anime.title.userPreferred ||
             anime.title.english ||
             anime.title.romaji
           }`}
-          aria-label={`Watch ${
+          aria-label={`${
+            isExternal ? "Open" : "Watch"
+          } ${
             anime.title.userPreferred ||
             anime.title.english ||
             anime.title.romaji
@@ -235,15 +243,15 @@ export const HomeSideBar: React.FC<{
               </TitleContainer>
 
               <Details>
-                {anime.type && (
+                {(anime.format || anime.type) && (
                   <span className="flex items-center whitespace-nowrap">
-                    {anime.type}
+                    {anime.format || anime.type}
                   </span>
                 )}
 
-                {anime.releaseDate && (
+                {(anime.year || anime.releaseDate) && (
                   <span className="flex items-center whitespace-nowrap">
-                    <FaCalendarAlt /> {anime.releaseDate}
+                    <FaCalendarAlt /> {anime.year || anime.releaseDate?.slice(0, 4)}
                   </span>
                 )}
 
@@ -266,7 +274,8 @@ export const HomeSideBar: React.FC<{
             </InfoStyled>
           </AnimeCard>
         </Link>
-      ))}
+        );
+      })}
     </SidebarStyled>
   );
 };

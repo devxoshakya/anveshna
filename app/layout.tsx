@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Nunito } from "next/font/google";
 import { PT_Sans } from "next/font/google";
 import { Instrument_Serif } from "next/font/google";
 import { Inter } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
+import { GlobalLoader } from "@/components/shared/GlobalLoader";
 import StyledComponentsRegistry from "@/lib/registry";
 import "./globals.css";
 
@@ -115,6 +117,9 @@ export default function RootLayout({
                         disableTransitionOnChange
                     >
                         <div className="texture" />
+                        <Suspense fallback={null}>
+                            <GlobalLoader />
+                        </Suspense>
                         {children}
                     </ThemeProvider>
                 </StyledComponentsRegistry>

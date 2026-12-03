@@ -12,7 +12,6 @@ interface Props {
   episodes: any[];
   selectedEpisodeId: string;
   onEpisodeSelect: (id: string) => void;
-  maxListHeight: string;
 }
 
 export const EpisodeList: React.FC<Props> = ({
@@ -20,7 +19,6 @@ export const EpisodeList: React.FC<Props> = ({
   episodes,
   selectedEpisodeId,
   onEpisodeSelect,
-  maxListHeight,
 }) => {
   // State for interval, layout, user layout preference, search term, and watched episodes
   const episodeGridRef = useRef<HTMLDivElement>(null);
@@ -256,19 +254,9 @@ export const EpisodeList: React.FC<Props> = ({
     return () => clearTimeout(timer);
   }, [selectedEpisodeId, episodes, displayMode, selectionInitiatedByUser]);
 
-  // Dynamic max height calculation
-  const dynamicMaxHeight = () => {
-    if (window.innerWidth <= 500) return maxListHeight;
-    if (window.innerWidth <= 1000) return '18rem';
-    return maxListHeight;
-  };
-
   // Render the EpisodeList component
   return (
-    <div 
-      className="bg-card text-foreground rounded-lg overflow-hidden grow flex flex-col max-lg:max-h-72 max-sm:h-auto"
-      style={{ maxHeight: dynamicMaxHeight() }}
-    >
+    <div className="bg-card text-foreground rounded-lg overflow-hidden h-full grow flex flex-col max-xl:max-h-72 xl:max-h-full max-sm:h-auto">
       {/* Controls Container */}
       <div className="flex items-center justify-between bg-secondary border-b-2 border-border py-1">
         <select

@@ -1,10 +1,10 @@
 "use client";
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import React, { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { fetchAnimeData } from "@/hooks/useApi";
-import { usePaheEpisodes } from "@/hooks/usePaheApi";
+import { fetchAnimeDetail, fetchAnimeEpisodeList } from "@/hooks/useApi";
 import { UnifiedPlayer } from "@/components/watch/video/UnifiedPlayer";
+import { MediaSource } from "@/components/watch/video/MediaSource";
 import { EpisodeList } from "@/components/watch/EpisodeList";
 import { WatchAnimeData } from "@/components/watch/WatchAnimeData";
 import { AnimeDataList } from "@/components/watch/AnimeDataList";
@@ -36,7 +36,7 @@ interface AnimeInfo {
     romaji?: string;
     userPreferred?: string;
   };
-  episodes: Episode[];
+  episodes?: number;
   totalEpisodes?: number;
   image?: string;
   cover?: string;
@@ -54,25 +54,64 @@ export default function WatchPage({ params }: PageProps) {
   const [animeId, setAnimeId] = useState<string>("");
   const [episodeNumber, setEpisodeNumber] = useState<number>(1);
   const [animeInfo, setAnimeInfo] = useState<AnimeInfo | null>(null);
+  const [episodeList, setEpisodeList] = useState<any[]>([]);
   const [currentEpisode, setCurrentEpisode] = useState<Episode | null>(null);
   const [animeLoading, setAnimeLoading] = useState(true);
   const [animeError, setAnimeError] = useState<string | null>(null);
   const [episodeError, setEpisodeError] = useState<string | null>(null);
+  const [serverName, setServerName] = useState<string>("hls");
+  const [language, setLanguage] = useState<string>("sub");
+  const lastNextNavigationAtRef = useRef(0);
 
-  const { data: paheEpisodesResponse, loading: episodesLoading, error: episodesError } =
-    usePaheEpisodes(animeInfo?.malId);
-
+  // Use the megaplay episode list when available, otherwise fall back to placeholder episodes.
   const episodes = useMemo<Episode[]>(() => {
-    return (paheEpisodesResponse?.episodes || []).map((episode) => ({
-      id: episode.session,
-      episode: episode.episode,
-      number: episode.episode,
-      session: episode.session,
-      title: episode.title,
-      image: episode.snapshot,
-      url: episode.link,
-    }));
-  }, [paheEpisodesResponse]);
+    if (!animeInfo) return [];
+
+    const animeTitle =
+      animeInfo.title?.english || animeInfo.title?.romaji || "Unknown Anime";
+
+    const buildEpisode = (
+      number: number,
+      title?: string,
+      image?: string,
+      createdAt?: string,
+    ): Episode => {
+      const id = `${animeInfo.id ?? animeId}::ep=${number}`;
+
+      return {
+        id,
+        episode: number,
+        number,
+        session: id,
+        title: title || `Episode ${number}`,
+        image: image || animeInfo.image || animeInfo.cover || "",
+        description: `${animeTitle} episode ${number}`,
+        createdAt: createdAt || "",
+      };
+    };
+
+    if (episodeList.length > 0) {
+      return episodeList.map((episode) =>
+        buildEpisode(
+          episode.number,
+          episode.title,
+          episode.thumbnail,
+          episode.aired,
+        ),
+      );
+    }
+
+    const totalEpisodes =
+      Number(animeInfo.totalEpisodes || animeInfo.currentEpisode || animeInfo.episodes) || 0;
+
+    return Array.from({ length: totalEpisodes }, (_, index) =>
+      buildEpisode(index + 1),
+    );
+  }, [animeInfo, animeId, episodeList]);
+
+  const nextEpisode = episodes.find(
+    (episode) => episode.episode === episodeNumber + 1,
+  );
 
   // Resolve params and query parameters
   useEffect(() => {
@@ -110,7 +149,7 @@ export default function WatchPage({ params }: PageProps) {
     async function fetchData() {
       setAnimeLoading(true);
       try {
-        const animeData = await fetchAnimeData(animeId);
+        const animeData = await fetchAnimeDetail(animeId);
         setAnimeInfo(animeData);
         setAnimeError(null);
       } catch (err) {
@@ -124,9 +163,32 @@ export default function WatchPage({ params }: PageProps) {
   }, [animeId]);
 
   useEffect(() => {
+    if (!animeId) return;
+
+    let cancelled = false;
+    setEpisodeList([]);
+
+    fetchAnimeEpisodeList(animeId)
+      .then((list) => {
+        if (!cancelled) {
+          setEpisodeList(Array.isArray(list) ? list : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEpisodeList([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [animeId]);
+
+  useEffect(() => {
     if (!episodes.length) {
       setCurrentEpisode(null);
-      if (!episodesLoading && paheEpisodesResponse) {
+      if (!animeLoading && animeInfo) {
         setEpisodeError("No episodes were returned for this anime.");
       }
       return;
@@ -142,7 +204,7 @@ export default function WatchPage({ params }: PageProps) {
     const firstEpisode = episodes[0];
     setCurrentEpisode(firstEpisode);
     setEpisodeNumber(firstEpisode.episode);
-  }, [episodeNumber, episodes, episodesLoading, paheEpisodesResponse]);
+  }, [episodeNumber, episodes, animeLoading, animeInfo]);
 
   useEffect(() => {
     if (!animeId || episodes.length === 0) return;
@@ -226,8 +288,13 @@ export default function WatchPage({ params }: PageProps) {
   }, [episodeNumber, episodes, handleEpisodeSelect]);
 
   const goToNextEpisode = useCallback(() => {
+    const now = Date.now();
+    // Guard against duplicate `ended`/iframe `complete` messages navigating twice.
+    if (now - lastNextNavigationAtRef.current < 1500) return;
+
     const nextEpisode = episodes.find((ep) => ep.episode === episodeNumber + 1);
     if (nextEpisode) {
+      lastNextNavigationAtRef.current = now;
       handleEpisodeSelect(nextEpisode.id);
     }
   }, [episodeNumber, episodes, handleEpisodeSelect]);
@@ -236,16 +303,16 @@ export default function WatchPage({ params }: PageProps) {
     goToNextEpisode();
   }, [goToNextEpisode]);
 
-  if (animeLoading || episodesLoading) {
+  if (animeLoading) {
     return <Loader />;
   }
 
-  if (animeError || episodesError || episodeError) {
+  if (animeError || episodeError) {
     return (
       <div className="min-h-screen bg-background p-4">
         <div className="max-w-4xl mx-auto text-center py-20">
           <div className="text-destructive text-xl mb-4">
-            {animeError || episodesError || episodeError}
+            {animeError || episodeError}
           </div>
           <Link
             href="/"
@@ -266,45 +333,59 @@ export default function WatchPage({ params }: PageProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-9xl mx-auto mt-16">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <div className="lg:col-span-3 space-y-4">
-            <div className="relative rounded-lg w-full">
-              {currentEpisode ? (
-                <UnifiedPlayer
-                  episodeId={currentEpisode.id}
-                  anilistId={animeId}
-                  banner={animeInfo.cover}
-                  malId={animeInfo.malId}
-                  onEpisodeEnd={handleEpisodeEnd}
-                  onPrevEpisode={goToPreviousEpisode}
-                  onNextEpisode={goToNextEpisode}
-                  animeTitle={animeTitle}
-                  episodeNumber={episodeNumber.toString()}
-                />
-              ) : (
-                <div className="flex items-center justify-center h-full">
-                  <div className="text-center">
-                    <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
-                    <p className="text-muted-foreground">Loading video...</p>
-                  </div>
+      <div className="max-w-9xl mx-auto mt-16 px-3 sm:px-4">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24rem] gap-6">
+          <div className="relative min-w-0 rounded-lg w-full">
+            {currentEpisode ? (
+              <UnifiedPlayer
+                episodeId={currentEpisode.id}
+                anilistId={animeId}
+                banner={animeInfo.cover}
+                malId={animeInfo.malId}
+                onEpisodeEnd={handleEpisodeEnd}
+                onPrevEpisode={goToPreviousEpisode}
+                onNextEpisode={goToNextEpisode}
+                animeTitle={animeTitle}
+                episodeNumber={episodeNumber.toString()}
+                serverName={serverName}
+                language={language}
+                hasNextEpisode={Boolean(nextEpisode)}
+                nextEpisodeNumber={nextEpisode?.episode}
+                onFallbackToIframe={() => setServerName("iframe")}
+              />
+            ) : (
+              <div className="flex items-center justify-center h-full">
+                <div className="text-center">
+                  <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
+                  <p className="text-muted-foreground">Loading video...</p>
                 </div>
-              )}
+              </div>
+            )}
+          </div>
+
+          <div className="relative min-w-0 min-h-0">
+            <div className="bg-card border border-border rounded-lg xl:absolute xl:inset-0 xl:overflow-hidden">
+              <EpisodeList
+                animeId={animeId}
+                episodes={episodes}
+                selectedEpisodeId={currentEpisode.id}
+                onEpisodeSelect={handleEpisodeSelect}
+              />
             </div>
+          </div>
+
+          <div className="min-w-0 space-y-4">
+            <MediaSource
+              serverName={serverName}
+              setServerName={setServerName}
+              language={language}
+              setLanguage={setLanguage}
+              episodeId={episodeNumber.toString()}
+            />
             <WatchAnimeData animeData={animeInfo} />
           </div>
-          <div className="space-y-6">
-            <div className="bg-card border border-border rounded-lg">
-              <div className="max-h-96 overflow-hidden">
-                <EpisodeList
-                  animeId={animeId}
-                  episodes={episodes}
-                  selectedEpisodeId={currentEpisode.id}
-                  onEpisodeSelect={handleEpisodeSelect}
-                  maxListHeight="24rem"
-                />
-              </div>
-            </div>
+
+          <div className="min-w-0">
             <AnimeDataList animeData={animeInfo} />
           </div>
         </div>

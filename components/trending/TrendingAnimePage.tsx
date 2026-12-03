@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { WindBreakerAnimeCard } from "@/components/cards/TrendingAnimeCard";
-import { fetchAdvancedSearch } from "@/hooks/useApi";
+import { fetchTrendingFeed } from "@/hooks/useApi";
 import { year as currentYear, getCurrentSeason } from "@/hooks/useTime";
 import { ArrowLeft, ArrowRight, Calendar, TrendingUp } from "lucide-react";
 
@@ -24,14 +24,9 @@ export default function TrendingAnimePage() {
   const fetchSeasonalAnime = async () => {
     setLoading(true);
     try {
-      const data = await fetchAdvancedSearch("", page, perPage, {
-        season,
-        year: selectedYear,
-        type: "ANIME",
-        sort: ["TRENDING_DESC"],
-      });
+      const data = await fetchTrendingFeed(page, perPage, season, selectedYear);
 
-      setAnimeList(data.results || []);
+      setAnimeList(data.data || []);
     } catch (error) {
       setAnimeList([]);
     } finally {
@@ -111,15 +106,6 @@ export default function TrendingAnimePage() {
       </div>
 
       <div>
-        {loading && (
-          <div className="w-full flex justify-center mb-4">
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-muted/50 rounded-full text-sm font-medium">
-              <div className="h-2 w-2 rounded-full bg-primary animate-pulse"></div>
-              <span>Loading anime...</span>
-            </div>
-          </div>
-        )}
-
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
             {Array.from({ length: 6 }).map((_, i) => (

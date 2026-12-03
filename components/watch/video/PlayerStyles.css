@@ -3,6 +3,7 @@
 @import '@vidstack/react/player/styles/default/layouts/video.css';
 
 .player {
+  position: relative;
   --brand-color: #f5f5f5;
   --focus-color: #4e9cf6;
 

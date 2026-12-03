@@ -38,8 +38,10 @@ export const StatusIndicator: React.FC<{ status: string }> = ({ status }) => {
       case 'Completed':
       case 'FINISHED':
         return <CompletedIndicator />;
+      case 'CANCELLED':
       case 'Cancelled':
         return <CancelledIndicator />;
+      case 'NOT_YET_RELEASED':
       case 'Not yet aired':
         return <NotYetAiredIndicator />;
       default:

@@ -11,6 +11,9 @@ function ensureUrlEndsWithSlash(url: string): string {
 const BASE_URL = ensureUrlEndsWithSlash(
     process.env.NEXT_PUBLIC_BACKEND_URL as string,
 );
+const ANVESHNA_API_URL = ensureUrlEndsWithSlash(
+    process.env.NEXT_PUBLIC_ANVESHNA_API_URL as string,
+);
 // const STREAM_URL = ensureUrlEndsWithSlash(
 //     process.env.NEXT_PUBLIC_STREAMING_BACKEND_URL as string,
 // );
@@ -250,8 +253,11 @@ interface FetchOptions {
 // Creating caches for anime data, anime info, and video sources
 const advancedSearchCache = createCache('Advanced Search');
 const animeDataCache = createCache('Data');
+const animeDetailCache = createCache('Anime Detail');
 const animeInfoCache = createCache('Info');
 const animeEpisodesCache = createCache('Episodes');
+const animeEpisodeListCache = createCache('Anime Episode List');
+const animeStreamsCache = createCache('Anime Streams');
 const fetchAnimeEmbeddedEpisodesCache = createCache('Video Embedded Sources');
 const videoSourcesCache = createCache('Video Sources');
 
@@ -424,6 +430,159 @@ export async function fetchAdvancedSearch(
     const cacheKey = generateCacheKey('advancedSearch', queryParams.toString());
 
     return fetchFromProxy(url, advancedSearchCache, cacheKey);
+}
+
+// Anveshna API v2: home, trending and search feeds
+export async function fetchHomeFeed(page: number = 1, perPage: number = 24) {
+    const params = new URLSearchParams({
+        page: page.toString(),
+        perPage: perPage.toString(),
+    });
+    const url = `${ANVESHNA_API_URL}api/home?${params.toString()}`;
+    const cacheKey = generateCacheKey('homeFeed', params.toString());
+
+    return fetchFromProxy(url, createCache('Home Feed'), cacheKey);
+}
+
+export async function fetchTrendingFeed(
+    page: number = 1,
+    perPage: number = 21,
+    season?: string,
+    year?: string,
+) {
+    const params = new URLSearchParams({
+        page: page.toString(),
+        perPage: perPage.toString(),
+        ...(season && { season }),
+        ...(year && { year }),
+    });
+    const url = `${ANVESHNA_API_URL}api/trending?${params.toString()}`;
+    const cacheKey = generateCacheKey('trendingFeed', params.toString());
+
+    return fetchFromProxy(url, createCache('Trending Feed'), cacheKey);
+}
+
+interface SearchFeedOptions {
+    q?: string;
+    page?: number;
+    perPage?: number;
+    genres?: string[];
+    season?: string;
+    year?: string;
+    format?: string;
+    status?: string;
+    sort?: string;
+}
+
+export async function fetchSearchFeed(options: SearchFeedOptions = {}) {
+    const { q, page = 1, perPage = 17, genres, season, year, format, status, sort } = options;
+    const params = new URLSearchParams({
+        page: page.toString(),
+        perPage: perPage.toString(),
+        ...(q && { q }),
+        ...(season && { season }),
+        ...(year && { year }),
+        ...(format && { format }),
+        ...(status && { status }),
+        ...(sort && { sort }),
+    });
+
+    if (genres && genres.length > 0) {
+        params.set('genres', genres.join(','));
+    }
+
+    const url = `${ANVESHNA_API_URL}api/search?${params.toString()}`;
+    const cacheKey = generateCacheKey('searchFeed', params.toString());
+
+    return fetchFromProxy(url, createCache('Search Feed'), cacheKey);
+}
+
+function normalizeAnimeDetailResponse(payload: any) {
+    const data = payload?.data || payload;
+    if (!data || typeof data !== 'object') return data;
+
+    const firstStudio =
+        (data.studios || []).find((studio: any) => studio?.name)?.name || null;
+
+    return {
+        ...data,
+        seasonYear: data.year ?? data.seasonYear ?? null,
+        averageScore: data.rating ?? data.averageScore ?? null,
+        studios: firstStudio,
+        relations: (data.relations || []).map((relation: any) =>
+            relation?.media
+                ? { ...relation.media, relationType: relation.relationType }
+                : relation,
+        ),
+        recommendations: (data.recommendations || []).map((recommendation: any) =>
+            recommendation?.media
+                ? { ...recommendation.media, recommendationRating: recommendation.rating }
+                : recommendation,
+        ),
+    };
+}
+
+export async function fetchAnimeDetail(animeId: string) {
+    const url = `${ANVESHNA_API_URL}api/anime/${animeId}`;
+    const cacheKey = generateCacheKey('animeDetail', animeId);
+    const response = await fetchFromProxy(url, animeDetailCache, cacheKey);
+
+    return normalizeAnimeDetailResponse(response);
+}
+
+export async function fetchAnimeEpisodeList(
+    animeId: string,
+    provider: string = 'megaplay',
+) {
+    const params = new URLSearchParams({ provider });
+    const url = `${ANVESHNA_API_URL}api/anime/${animeId}/episodes?${params.toString()}`;
+    const cacheKey = generateCacheKey('animeEpisodeList', animeId, provider);
+    const response = await fetchFromProxy(url, animeEpisodeListCache, cacheKey);
+
+    return response?.data?.episodes || [];
+}
+
+export interface AnimeStreamSubtitle {
+    lang?: string;
+    label?: string;
+    url?: string;
+    proxyUrl?: string;
+    default?: boolean;
+}
+
+export interface AnimeStreamSource {
+    provider?: string;
+    server?: string;
+    type?: string;
+    playbackMode?: string;
+    embedUrl?: string;
+    m3u8?: string | null;
+    hlsProxyUrl?: string | null;
+    mp4?: string | null;
+    mp4ProxyUrl?: string | null;
+    referer?: string;
+    subtitles?: AnimeStreamSubtitle[];
+    [key: string]: any;
+}
+
+export async function fetchAnimeStreams(
+    animeId: string,
+    episode: string | number,
+    options: { provider?: string; type?: string } = {},
+) {
+    const { provider = 'megaplay', type = 'sub' } = options;
+    const params = new URLSearchParams({ provider, type });
+    const url = `${ANVESHNA_API_URL}api/anime/${animeId}/episodes/${episode}/streams?${params.toString()}`;
+    const cacheKey = generateCacheKey(
+        'animeStreams',
+        animeId,
+        String(episode),
+        provider,
+        type,
+    );
+    const response = await fetchFromProxy(url, animeStreamsCache, cacheKey);
+
+    return response?.data || response;
 }
 
 // Fetch Anime DATA Function

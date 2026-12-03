@@ -1,6 +1,7 @@
 import React from 'react';
 import styled from 'styled-components';
 import  Link  from 'next/link';
+import { getMediaHref } from '@/lib/utils';
 
 const SeasonCardContainer = styled.div`
   display: flex;
@@ -103,29 +104,36 @@ export const Seasons: React.FC<{ relations: any[] }> = ({ relations }) => {
 
   return (
     <SeasonCardContainer>
-      {sortedRelations.map((relation) => (
+      {sortedRelations.map((relation) => {
+        const href = getMediaHref(relation);
+        const isExternal = href.startsWith('http');
+        const relationTitle =
+          relation.title?.english ||
+          relation.title?.romaji ||
+          relation.title?.userPreferred;
+
+        return (
         <SeasonCard
           key={relation.id}
-          href={`/watch/${relation.id}`}
-          title={`Watch ${relation.title.english || relation.title.romaji || relation.title.userPreferred}`}
-          aria-label={`Watch ${relation.title.english || relation.title.romaji || relation.title.userPreferred}`}
+          href={href}
+          target={isExternal ? '_blank' : undefined}
+          rel={isExternal ? 'noopener noreferrer' : undefined}
+          title={`${isExternal ? 'Open' : 'Watch'} ${relationTitle}`}
+          aria-label={`${isExternal ? 'Open' : 'Watch'} ${relationTitle}`}
           style={{ backgroundImage: `url(${relation.image})` }}
         >
           <img
             src={relation.image}
-            alt={`${relation.title.english || relation.title.romaji || relation.title.userPreferred} Cover`}
+            alt={`${relationTitle} Cover`}
             style={{ display: 'none' }}
           />
           <Content>
             <RelationType>{relation.relationType}</RelationType>
-            <SeasonName>
-              {relation.title.english ||
-                relation.title.romaji ||
-                relation.title.userPreferred}
-            </SeasonName>
+            <SeasonName>{relationTitle}</SeasonName>
           </Content>
         </SeasonCard>
-      ))}
+        );
+      })}
     </SeasonCardContainer>
   );
 };

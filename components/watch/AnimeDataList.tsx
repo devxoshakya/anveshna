@@ -6,6 +6,7 @@ import { HomeSideBar } from "../home/HomeCardList";
 const Sidebar = styled.div`
   display: flex;
   flex-direction: column;
+  width: 100%;
   gap: 1rem;
   transition: 0.2s ease-in-out;
   .Section-Title {
@@ -89,15 +90,8 @@ const Details = styled.p`
 `;
 
 export const AnimeDataList: React.FC<{ animeData: any }> = ({ animeData }) => {
-  const filteredRecommendations = animeData.recommendations.filter((rec: any) =>
-    ["OVA", "SPECIAL", "TV", "MOVIE", "ONA", "NOVEL"].includes(rec.type || "")
-  );
-
-  const filteredRelations = animeData.relations.filter((rel: any) =>
-    ["OVA", "SPECIAL", "TV", "MOVIE", "ONA", "NOVEL", "MANGA"].includes(
-      rel.type || ""
-    )
-  );
+  const filteredRecommendations = (animeData.recommendations || []).slice(0, 5);
+  const filteredRelations = (animeData.relations || []).slice(0, 5);
 
   return (
     <Sidebar>

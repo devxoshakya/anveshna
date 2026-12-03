@@ -1,13 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import styled from "styled-components";
-import {
-  fetchTrendingAnime,
-  fetchPopularAnime,
-  fetchTopAiringAnime,
-  fetchTopAnime,
-  fetchUpcomingSeasons,
-} from "@/hooks/useApi";
+import { fetchHomeFeed } from "@/hooks/useApi";
 import { HomeCarousel } from "@/components/layout/home-slide";
 import CategoryNavigation from "@/components/home/category-nav";
 import WatchHistorySlider from "@/components/home/watch-history-slider";
@@ -47,32 +41,39 @@ interface Anime {
   [key: string]: any;
 }
 
-interface Paging {
-  results: Anime[];
-  [key: string]: any;
-}
-
 // Styled components for layout
 const Section = styled.section`
   padding: 0rem;
   border-radius: var(--radius);
+  min-width: 0;
 `;
 
 const SimpleLayout = styled.div`
   margin: 0 auto;
   margin-top: 4rem;
   padding-top: 1rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  min-width: 0;
+  width: 100%;
+
+  @media (min-width: 768px) {
+    padding-left: 0;
+    padding-right: 0;
+  }
 `;
 
 const ContentSidebarLayout = styled.div`
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24rem;
   gap: 1.5rem;
+  min-width: 0;
 
-  @media (max-width: 768px) {
-    flex-direction: column;
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
   }
 `;
 
@@ -234,22 +235,15 @@ const HomePage = () => {
           },
         }));
 
-        const [trending, popular, topRated, topAiring, upcoming] =
-          await Promise.all([
-            fetchTrendingAnime(currentPage, fetchCount),
-            fetchPopularAnime(currentPage, fetchCount),
-            fetchTopAnime(currentPage, fetchCount),
-            fetchTopAiringAnime(1, 6),
-            fetchUpcomingSeasons(1, 6),
-          ]);
+        const { data } = await fetchHomeFeed(currentPage, fetchCount);
 
         setState((prevState) => ({
           ...prevState,
-          trendingAnime: filterAndTrimAnime(trending),
-          popularAnime: filterAndTrimAnime(popular),
-          topAnime: filterAndTrimAnime(topRated),
-          topAiring: filterAndTrimAnime(topAiring),
-          upcoming: filterAndTrimAnime(upcoming),
+          trendingAnime: filterAndTrimAnime(data.trending),
+          popularAnime: filterAndTrimAnime(data.popular),
+          topAnime: filterAndTrimAnime(data.topRated),
+          topAiring: filterAndTrimAnime(data.topAiring, 6),
+          upcoming: filterAndTrimAnime(data.upcoming, 6),
           loading: {
             trending: false,
             popular: false,
@@ -292,15 +286,8 @@ const HomePage = () => {
     localStorage.setItem("home tab", tabData);
   }, [activeTab]);
 
-  const filterAndTrimAnime = (animeList: Paging): Anime[] =>
-    animeList.results
-      /*       .filter(
-              (anime: Anime) =>
-                anime.totalEpisodes !== null &&
-                anime.duration !== null &&
-                anime.releaseDate !== null,
-            ) */
-      .slice(0, itemsCount);
+  const filterAndTrimAnime = (animeList: Anime[], limit = itemsCount): Anime[] =>
+    animeList.slice(0, limit);
 
   const renderCardGrid = (
     animeData: Anime[],
@@ -348,6 +335,7 @@ const HomePage = () => {
             display: "flex",
             flexDirection: "column",
             flexGrow: 1,
+            minWidth: 0,
             gap: "1rem",
           }}
         >
@@ -379,7 +367,7 @@ const HomePage = () => {
               )}
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "1rem", minWidth: 0 }}>
           <div
             style={{
               fontSize: "1.25rem",

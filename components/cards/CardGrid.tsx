@@ -90,6 +90,7 @@ export const StyledCardGrid = styled.div`
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
   grid-template-rows: auto;
   gap: 2rem;
+  min-width: 0;
   transition: 0s;
 
   @media (max-width: 1000px) {
