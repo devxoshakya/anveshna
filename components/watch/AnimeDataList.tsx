@@ -6,6 +6,7 @@ import { HomeSideBar } from "../home/HomeCardList";
 const Sidebar = styled.div`
   display: flex;
   flex-direction: column;
+  width: 100%;
   gap: 1rem;
   transition: 0.2s ease-in-out;
   .Section-Title {

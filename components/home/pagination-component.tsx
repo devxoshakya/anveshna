@@ -73,11 +73,11 @@ export default function PaginationComponent({
   }
 
   return (
-    <div className="flex  sm:flex-row justify-between items-center sm:items-center w-full gap-2 md:gap-4 md:p-4 p-0">
+    <div className="flex sm:flex-row justify-between items-center sm:items-center w-full gap-2 md:gap-4 md:p-4 p-0 min-w-0">
       <div
         ref={tabsContainerRef}
         className={cn(
-          "flex rounded-md w-auto sm:w-auto overflow-x-auto hide-scrollbar",
+          "flex rounded-md w-auto sm:w-auto overflow-x-auto hide-scrollbar min-w-0",
           isScrollable && "after:content-[''] after:w-4 after:flex-shrink-0",
         )}
       >

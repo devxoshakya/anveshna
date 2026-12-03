@@ -4,6 +4,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { fetchAnimeDetail, fetchAnimeEpisodeList } from "@/hooks/useApi";
 import { UnifiedPlayer } from "@/components/watch/video/UnifiedPlayer";
+import { MediaSource } from "@/components/watch/video/MediaSource";
 import { EpisodeList } from "@/components/watch/EpisodeList";
 import { WatchAnimeData } from "@/components/watch/WatchAnimeData";
 import { AnimeDataList } from "@/components/watch/AnimeDataList";
@@ -58,6 +59,8 @@ export default function WatchPage({ params }: PageProps) {
   const [animeLoading, setAnimeLoading] = useState(true);
   const [animeError, setAnimeError] = useState<string | null>(null);
   const [episodeError, setEpisodeError] = useState<string | null>(null);
+  const [serverName, setServerName] = useState<string>("hls");
+  const [language, setLanguage] = useState<string>("sub");
 
   // Use the megaplay episode list when available, otherwise fall back to placeholder episodes.
   const episodes = useMemo<Episode[]>(() => {
@@ -104,6 +107,10 @@ export default function WatchPage({ params }: PageProps) {
       buildEpisode(index + 1),
     );
   }, [animeInfo, animeId, episodeList]);
+
+  const nextEpisode = episodes.find(
+    (episode) => episode.episode === episodeNumber + 1,
+  );
 
   // Resolve params and query parameters
   useEffect(() => {
@@ -320,9 +327,9 @@ export default function WatchPage({ params }: PageProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-9xl mx-auto mt-16">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <div className="lg:col-span-3 space-y-4">
+      <div className="max-w-9xl mx-auto mt-16 px-3 sm:px-4">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24rem] gap-6">
+          <div className="min-w-0 space-y-4">
             <div className="relative rounded-lg w-full">
               {currentEpisode ? (
                 <UnifiedPlayer
@@ -335,6 +342,11 @@ export default function WatchPage({ params }: PageProps) {
                   onNextEpisode={goToNextEpisode}
                   animeTitle={animeTitle}
                   episodeNumber={episodeNumber.toString()}
+                  serverName={serverName}
+                  language={language}
+                  hasNextEpisode={Boolean(nextEpisode)}
+                  nextEpisodeNumber={nextEpisode?.episode}
+                  onFallbackToIframe={() => setServerName("iframe")}
                 />
               ) : (
                 <div className="flex items-center justify-center h-full">
@@ -345,9 +357,16 @@ export default function WatchPage({ params }: PageProps) {
                 </div>
               )}
             </div>
+            <MediaSource
+              serverName={serverName}
+              setServerName={setServerName}
+              language={language}
+              setLanguage={setLanguage}
+              episodeId={episodeNumber.toString()}
+            />
             <WatchAnimeData animeData={animeInfo} />
           </div>
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             <div className="bg-card border border-border rounded-lg">
               <div className="max-h-96 overflow-hidden">
                 <EpisodeList

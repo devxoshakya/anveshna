@@ -45,23 +45,35 @@ interface Anime {
 const Section = styled.section`
   padding: 0rem;
   border-radius: var(--radius);
+  min-width: 0;
 `;
 
 const SimpleLayout = styled.div`
   margin: 0 auto;
   margin-top: 4rem;
   padding-top: 1rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  min-width: 0;
+  width: 100%;
+
+  @media (min-width: 768px) {
+    padding-left: 0;
+    padding-right: 0;
+  }
 `;
 
 const ContentSidebarLayout = styled.div`
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24rem;
   gap: 1.5rem;
+  min-width: 0;
 
-  @media (max-width: 768px) {
-    flex-direction: column;
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
   }
 `;
 
@@ -323,6 +335,7 @@ const HomePage = () => {
             display: "flex",
             flexDirection: "column",
             flexGrow: 1,
+            minWidth: 0,
             gap: "1rem",
           }}
         >
@@ -354,7 +367,7 @@ const HomePage = () => {
               )}
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "1rem", minWidth: 0 }}>
           <div
             style={{
               fontSize: "1.25rem",

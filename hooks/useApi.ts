@@ -257,6 +257,7 @@ const animeDetailCache = createCache('Anime Detail');
 const animeInfoCache = createCache('Info');
 const animeEpisodesCache = createCache('Episodes');
 const animeEpisodeListCache = createCache('Anime Episode List');
+const animeStreamsCache = createCache('Anime Streams');
 const fetchAnimeEmbeddedEpisodesCache = createCache('Video Embedded Sources');
 const videoSourcesCache = createCache('Video Sources');
 
@@ -539,6 +540,49 @@ export async function fetchAnimeEpisodeList(
     const response = await fetchFromProxy(url, animeEpisodeListCache, cacheKey);
 
     return response?.data?.episodes || [];
+}
+
+export interface AnimeStreamSubtitle {
+    lang?: string;
+    label?: string;
+    url?: string;
+    proxyUrl?: string;
+    default?: boolean;
+}
+
+export interface AnimeStreamSource {
+    provider?: string;
+    server?: string;
+    type?: string;
+    playbackMode?: string;
+    embedUrl?: string;
+    m3u8?: string | null;
+    hlsProxyUrl?: string | null;
+    mp4?: string | null;
+    mp4ProxyUrl?: string | null;
+    referer?: string;
+    subtitles?: AnimeStreamSubtitle[];
+    [key: string]: any;
+}
+
+export async function fetchAnimeStreams(
+    animeId: string,
+    episode: string | number,
+    options: { provider?: string; type?: string } = {},
+) {
+    const { provider = 'megaplay', type = 'sub' } = options;
+    const params = new URLSearchParams({ provider, type });
+    const url = `${ANVESHNA_API_URL}api/anime/${animeId}/episodes/${episode}/streams?${params.toString()}`;
+    const cacheKey = generateCacheKey(
+        'animeStreams',
+        animeId,
+        String(episode),
+        provider,
+        type,
+    );
+    const response = await fetchFromProxy(url, animeStreamsCache, cacheKey);
+
+    return response?.data || response;
 }
 
 // Fetch Anime DATA Function

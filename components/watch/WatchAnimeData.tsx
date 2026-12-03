@@ -91,7 +91,7 @@ const AnimeDataText = styled.div`
     line-height: 1rem;
     max-width: 50rem;
     font-size: 0.9rem;
-    padding: 0rem;
+    padding: 0.6rem 0.75rem;
     background-color: var(--muted);
     border: 1px solid var(--border);
     border-radius: var(--radius);

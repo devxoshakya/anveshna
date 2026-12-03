@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "./PlayerStyles.css";
 import {
   isHLSProvider,
@@ -9,10 +9,16 @@ import {
   type MediaProviderAdapter,
   type MediaProviderChangeEvent,
   type MediaPlayerInstance,
+  type PlayerSrc,
   useMediaState,
 } from "@vidstack/react";
 import styled from "styled-components";
-import { fetchAnimeStreamingLinks } from "@/hooks/useApi";
+import {
+  fetchAnimeStreams,
+  type AnimeStreamSource,
+  type AnimeStreamSubtitle,
+} from "@/hooks/useApi";
+import { NextEpisodeOverlay } from "./NextEpisodeOverlay";
 import {
   DefaultAudioLayout,
   defaultLayoutIcons,
@@ -55,6 +61,7 @@ const Button = styled.button<{ $autoskip?: boolean }>`
 
 type PlayerProps = {
   episodeId: string;
+  anilistId?: string;
   banner?: string;
   malId?: string;
   episodeNumber?: string;
@@ -65,6 +72,9 @@ type PlayerProps = {
   animeTitle?: string;
   serverName?: string;
   language?: string;
+  hasNextEpisode?: boolean;
+  nextEpisodeNumber?: number;
+  onFallbackToIframe?: () => void;
 };
 
 type StreamingSource = {
@@ -82,16 +92,18 @@ type SkipTime = {
 
 export function Player({
   episodeId,
+  anilistId,
   banner,
-  malId,
   updateDownloadLink,
   onEpisodeEnd,
   onPrevEpisode,
   onNextEpisode,
   episodeNumber,
   animeTitle,
-  serverName = "hd-1",
   language = "sub",
+  hasNextEpisode = false,
+  nextEpisodeNumber,
+  onFallbackToIframe,
 }: PlayerProps) {
   const player = useRef<MediaPlayerInstance>(null);
    const waiting = useMediaState('waiting',player);
@@ -99,6 +111,8 @@ export function Player({
   const seeking = useMediaState('seeking',player);
   const [src, setSrc] = useState<string>("");
   const [subtitles, setSubtitles] = useState<any>([]);
+  const [sources, setSources] = useState<AnimeStreamSource[]>([]);
+  const [sourceIndex, setSourceIndex] = useState<number>(0);
   const [vttUrl, setVttUrl] = useState<string>("");
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [skipTimes, setSkipTimes] = useState<SkipTime[]>([]);
@@ -106,62 +120,84 @@ export function Player({
   const [vttGenerated, setVttGenerated] = useState<boolean>(false);
   const animeVideoTitle = animeTitle;
 
+  // The proxy URL does not end in `.m3u8`, so the type must be explicit. Memoizing
+  // keeps the source object stable; otherwise Vidstack reloads HLS on every render.
+  const playerSrc = useMemo<PlayerSrc>(
+    () => (src ? { src, type: "application/x-mpegurl" } : ""),
+    [src],
+  );
   const [autoPlay, setAutoPlay] = useState<boolean>(true);
   const [autoNext, setAutoNext] = useState<boolean>(true);
   const [autoSkip, setAutoSkip] = useState<boolean>(false);
   const [showLoader, setShowLoader] = useState<boolean>(true);
+  const [showNext, setShowNext] = useState<boolean>(false);
+  const [nextCountdown, setNextCountdown] = useState<number | null>(null);
+  const nextPromptedRef = useRef(false);
+  const nextCancelledRef = useRef(false);
 
-  const resolveStreamUrl = (data: any) => {
-    if (typeof data?.link === "string") return data.link;
-    if (typeof data?.link?.file === "string") return data.link.file;
-    if (typeof data?.link?.url === "string") return data.link.url;
-    if (Array.isArray(data?.sources) && data.sources.length > 0) {
-      return data.sources[0]?.url || data.sources[0]?.file || "";
-    }
-    return "";
-  };
+  const resolveMediaUrl = (value: any) =>
+    typeof value === "string" ? value : value?.url || value?.file || "";
 
-  const resolveSubtitleTracks = (data: any) => {
-    const subtitleList = Array.isArray(data?.subtitles) ? data.subtitles : [];
-    const trackList = Array.isArray(data?.tracks) ? data.tracks : [];
-    const merged = [...subtitleList, ...trackList];
+  const resolveSourceUrl = (source: AnimeStreamSource) =>
+    source?.hlsProxyUrl ||
+    source?.m3u8 ||
+    resolveMediaUrl(source?.mp4ProxyUrl) ||
+    resolveMediaUrl(source?.mp4) ||
+    "";
 
-    return merged.filter((track: any) => {
-      const kind = (track?.kind || "").toLowerCase();
-      const hasSource = !!(track?.url || track?.file);
-      return hasSource && kind !== "thumbnails";
-    });
-  };
+  const resolveSourceSubtitles = (source: AnimeStreamSource) =>
+    (source?.subtitles || [])
+      .filter((track: AnimeStreamSubtitle) => {
+        const url = track?.proxyUrl || track?.url || "";
+        if (!url) return false;
+        // Megaplay exposes preview thumbnails as a VTT entry; it is not a subtitle.
+        return !/thumbnails?/i.test(url);
+      })
+      .map((track: AnimeStreamSubtitle) => ({
+        ...track,
+        file: track.proxyUrl || track.url,
+        url: track.proxyUrl || track.url,
+        label: track.label || track.lang,
+      }));
 
   useEffect(() => {
-    setCurrentTime(parseFloat(localStorage.getItem("currentTime") || "0"));
+    try {
+      const savedTimes = JSON.parse(
+        localStorage.getItem("all_episode_times") || "{}",
+      );
+      setCurrentTime(savedTimes?.[episodeId]?.currentTime || 0);
+    } catch {
+      setCurrentTime(0);
+    }
 
     // Reset VTT generation flag for new episode
     setVttGenerated(false);
-    
+    setShowNext(false);
+    setNextCountdown(null);
+    nextPromptedRef.current = false;
+    nextCancelledRef.current = false;
+
     // Main fetch - handles sources, subtitles, AND intro/outro data
     fetchAndSetAnimeSource();
     
     return () => {
       if (vttUrl) URL.revokeObjectURL(vttUrl);
     };
-  }, [episodeId, malId, updateDownloadLink, serverName, language]);
+  }, [episodeId, anilistId, episodeNumber, language]);
 
   useEffect(() => {
-    if (autoPlay && player.current) {
-      player.current
-        .play()
-        .catch((e: Error) => {
-          // Silent error handling for autoplay failure
-        });
+    if (autoPlay && canPlay && player.current) {
+      player.current.play().catch(() => {
+        // Autoplay can still be blocked by the browser.
+      });
     }
-  }, [autoPlay, src]);
+  }, [autoPlay, canPlay, src]);
 
   useEffect(() => {
-    if (player.current && currentTime) {
+    if (player.current && currentTime && canPlay) {
       player.current.currentTime = currentTime;
     }
-  }, [currentTime]);
+  }, [currentTime, canPlay]);
 
   function onProviderChange(
     provider: MediaProviderAdapter | null,
@@ -177,6 +213,10 @@ export function Player({
     if (player.current) {
       const duration = player.current.duration;
       setTotalDuration(duration);
+
+      if (currentTime > 0) {
+        player.current.currentTime = currentTime;
+      }
       
       // Regenerate VTT with correct duration if we have skip times but VTT was generated with estimated duration
       if (skipTimes.length > 0 && vttUrl) {
@@ -220,6 +260,18 @@ export function Player({
         if (skipInterval) {
           player.current.currentTime = skipInterval.interval.endTime;
         }
+      }
+
+      if (
+        hasNextEpisode &&
+        duration > 0 &&
+        currentTime > 0 &&
+        !nextPromptedRef.current &&
+        duration - currentTime <= 20
+      ) {
+        nextPromptedRef.current = true;
+        setShowNext(true);
+        if (autoNext) setNextCountdown(10);
       }
     }
   }
@@ -299,54 +351,98 @@ export function Player({
   default?: boolean; // Optional because not all entries have it
 }
 
-  // Modified fetchAndSetAnimeSource function
+  const applySource = (source: AnimeStreamSource) => {
+    const url = resolveSourceUrl(source);
+    if (!url) return false;
+
+    setSrc(url);
+    setSubtitles(resolveSourceSubtitles(source));
+    updateDownloadLink(url);
+    return true;
+  };
+
+  const handleSourceError = () => {
+    // Ignore errors fired while the player is still waiting for a source.
+    if (!src) return;
+
+    const nextIndex = sourceIndex + 1;
+    if (nextIndex < sources.length) {
+      setSourceIndex(nextIndex);
+      applySource(sources[nextIndex]);
+      return;
+    }
+
+    onFallbackToIframe?.();
+  };
+
+  // Fetch megaplay first, then anikoto as a fallback, then the iframe as the last resort.
   async function fetchAndSetAnimeSource() {
+    setShowLoader(true);
+    setSrc("");
+    setSubtitles([]);
+    setSources([]);
+    setSourceIndex(0);
+    setSkipTimes([]);
+    setVttUrl("");
+
+    if (!anilistId || !episodeNumber) {
+      onFallbackToIframe?.();
+      return;
+    }
+
+    const episode = Number(episodeNumber);
+    if (!Number.isFinite(episode) || episode <= 0) {
+      onFallbackToIframe?.();
+      return;
+    }
+
     try {
-      // Transform episode ID for language switching
-      let modifiedEpisodeId = episodeId;
-      
-      if (language === "dub") {
-        // Change $sub to $dub for dub language
-        modifiedEpisodeId = episodeId.replace(/\$sub$/, "$dub");
-      } else {
-        // Ensure $sub suffix for sub language
-        if (!episodeId.endsWith("$sub")) {
-          modifiedEpisodeId = episodeId.replace(/\$dub$/, "$sub");
+      const results = await Promise.allSettled([
+        fetchAnimeStreams(anilistId, episode, {
+          provider: "megaplay",
+          type: language,
+        }),
+        fetchAnimeStreams(anilistId, episode, {
+          provider: "anikoto",
+          type: language,
+        }),
+      ]);
+
+      const playable: AnimeStreamSource[] = [];
+      let intro: { start: number; end: number } | undefined;
+      let outro: { start: number; end: number } | undefined;
+
+      for (const result of results) {
+        if (result.status !== "fulfilled") continue;
+
+        const data = result.value;
+        const list = Array.isArray(data?.sources) ? data.sources : [];
+        for (const source of list) {
+          if (resolveSourceUrl(source)) playable.push(source);
         }
+
+        if (!intro && data?.intro) intro = data.intro;
+        if (!outro && data?.outro) outro = data.outro;
       }
 
-      const response = await fetchAnimeStreamingLinks(modifiedEpisodeId, serverName, language);
-      
-      if (!response || !response.success || !response.data) {
+      if (!playable.length) {
+        onFallbackToIframe?.();
         return;
       }
 
-      const data = response.data;
-      
-      // Handle streaming sources using new schema first, then legacy fallbacks.
-      const streamUrl = resolveStreamUrl(data);
-      if (!streamUrl) {
-        return;
-      }
-      setSrc(streamUrl);
-      updateDownloadLink(streamUrl);
+      setSources(playable);
+      setSourceIndex(0);
+      applySource(playable[0]);
 
-      // Handle subtitles/tracks
-      setSubtitles(resolveSubtitleTracks(data));
-
-      // Handle intro/outro data from the response
-      if (data.intro || data.outro) {
-        const convertedSkipTimes = convertIntroOutroToSkipTimes(data.intro, data.outro);
+      if (intro || outro) {
+        const convertedSkipTimes = convertIntroOutroToSkipTimes(intro, outro);
         setSkipTimes(convertedSkipTimes);
-        
-        // Generate VTT for chapters if we have skip times and total duration
+
         if (convertedSkipTimes.length > 0) {
-          // We'll generate VTT once we have totalDuration (in onLoadedMetadata)
-          // or use a reasonable fallback
-          const estimatedDuration = totalDuration || 1440; // 24 minutes default
+          const estimatedDuration = totalDuration || 1440;
           const vttContent = generateWebVTTFromSkipTimes(
             convertedSkipTimes,
-            estimatedDuration
+            estimatedDuration,
           );
           const blob = new Blob([vttContent], { type: "text/vtt" });
           const vttBlobUrl = URL.createObjectURL(blob);
@@ -354,9 +450,8 @@ export function Player({
           setVttGenerated(true);
         }
       }
-
-    } catch (error) {
-      // Silent error handling
+    } catch {
+      onFallbackToIframe?.();
     }
   }
 
@@ -377,8 +472,35 @@ export function Player({
   const toggleAutoNext = () => setAutoNext(!autoNext);
   const toggleAutoSkip = () => setAutoSkip(!autoSkip);
 
+  const handlePlayNext = () => {
+    setShowNext(false);
+    setNextCountdown(null);
+    onNextEpisode();
+  };
+
+  const handleCancelNext = () => {
+    nextCancelledRef.current = true;
+    nextPromptedRef.current = true;
+    setShowNext(false);
+    setNextCountdown(null);
+  };
+
+  useEffect(() => {
+    if (!showNext || nextCountdown === null) return;
+
+    if (nextCountdown <= 0) {
+      setShowNext(false);
+      setNextCountdown(null);
+      if (autoNext && !nextCancelledRef.current) onNextEpisode();
+      return;
+    }
+
+    const timer = setTimeout(() => setNextCountdown(nextCountdown - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [showNext, nextCountdown, autoNext, onNextEpisode]);
+
   const handlePlaybackEnded = async () => {
-    if (!autoNext) return;
+    if (!autoNext || nextCancelledRef.current) return;
 
     try {
       player.current?.pause();
@@ -408,13 +530,14 @@ export function Player({
         <MediaPlayer
           className="player"
           title={`${animeVideoTitle} - Episode ${episodeNumber}`}
-          src={`https://hls-proxy-m3u8.vercel.app/m3u8-proxy?url=${encodeURIComponent(src)}`}
+          src={playerSrc}
           autoPlay={autoPlay}
           crossOrigin
           playsInline
           onLoadedMetadata={onLoadedMetadata}
           onProviderChange={onProviderChange}
           onTimeUpdate={onTimeUpdate}
+          onError={handleSourceError}
           ref={player}
           aspectRatio="16/9"
           load="eager"
@@ -454,6 +577,14 @@ export function Player({
           <DefaultAudioLayout icons={defaultLayoutIcons} />
           <DefaultVideoLayout icons={defaultLayoutIcons} />
         </MediaPlayer>
+
+        <NextEpisodeOverlay
+          show={showNext}
+          countdown={nextCountdown}
+          nextEpisodeNumber={nextEpisodeNumber}
+          onPlayNext={handlePlayNext}
+          onCancel={handleCancelNext}
+        />
       </div>
       
       <div
@@ -482,7 +613,7 @@ export function Player({
         <Button onClick={onNextEpisode} className="flex gap-1">
           <TbPlayerTrackNext className="mt-[2px]" /> Next
         </Button>
-        <Button onClick={onEpisodeEnd} className="flex gap-1">
+        <Button onClick={toggleAutoNext} className="flex gap-1">
           {autoNext ? (
             <FaCheck className="mt-[2px]" />
           ) : (

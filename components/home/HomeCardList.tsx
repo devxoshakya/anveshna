@@ -13,12 +13,13 @@ const SidebarStyled = styled.div`
   margin: 0;
   padding: 1rem;
   background-color: var(--list-background);
+  width: 100%;
   max-width: 24rem;
   border-style: var(--tw-border-style);
   border-width: 1px;
   border-radius: 8px;
   overflow: hidden;
-  @media (max-width: 1000px) {
+  @media (max-width: 1280px) {
     max-width: unset;
   }
 `;
