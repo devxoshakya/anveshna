@@ -24,6 +24,11 @@ import {
 } from "@/hooks/useApi";
 import { NextEpisodeButton } from "./NextEpisodeButton";
 import {
+    generateSkipTimesVtt,
+    toSkipTimes,
+    type SkipTime,
+} from "@/lib/skipTimes";
+import {
     DefaultAudioLayout,
     defaultLayoutIcons,
     DefaultVideoLayout,
@@ -361,19 +366,6 @@ type PlayerProps = {
     onFallbackToIframe?: () => void;
 };
 
-type StreamingSource = {
-    url: string;
-    quality: string;
-};
-
-type SkipTime = {
-    interval: {
-        startTime: number;
-        endTime: number;
-    };
-    skipType: string;
-};
-
 export function Player({
     episodeId,
     anilistId,
@@ -404,8 +396,8 @@ export function Player({
     const [currentTime, setCurrentTime] = useState<number>(0);
     const [skipTimes, setSkipTimes] = useState<SkipTime[]>([]);
     const [totalDuration, setTotalDuration] = useState<number>(0);
-    const [vttGenerated, setVttGenerated] = useState<boolean>(false);
     const animeVideoTitle = animeTitle;
+    const skipLabel = `${animeVideoTitle} - Episode ${episodeNumber}`;
 
     // The proxy URL does not end in `.m3u8`, so the type must be explicit. Memoizing
     // keeps the source object stable; otherwise Vidstack reloads HLS on every render.
@@ -486,8 +478,7 @@ export function Player({
             setCurrentTime(0);
         }
 
-        // Reset VTT generation flag for new episode
-        setVttGenerated(false);
+        // Reset the player state for the new episode
         setShowNextButton(false);
         showNextButtonRef.current = false;
         nextNavigationRef.current = false;
@@ -644,9 +635,10 @@ export function Player({
 
             // Regenerate VTT with correct duration if we have skip times but VTT was generated with estimated duration
             if (skipTimes.length > 0 && vttUrl) {
-                const vttContent = generateWebVTTFromSkipTimes(
+                const vttContent = generateSkipTimesVtt(
                     skipTimes,
                     duration,
+                    skipLabel,
                 );
                 const blob = new Blob([vttContent], { type: "text/vtt" });
 
@@ -694,87 +686,6 @@ export function Player({
                 setShowNextButton(shouldShowNext);
             }
         }
-    }
-
-    function generateWebVTTFromSkipTimes(
-        skipTimes: SkipTime[],
-        totalDuration: number,
-    ): string {
-        let vttString = "WEBVTT\n\n";
-        let previousEndTime = 0;
-
-        const sortedSkipTimes = skipTimes.sort(
-            (a, b) => a.interval.startTime - b.interval.startTime,
-        );
-
-        sortedSkipTimes.forEach((skipTime, index) => {
-            const { startTime, endTime } = skipTime.interval;
-            const skipType =
-                skipTime.skipType.toUpperCase() === "OP" ? "Opening" : "Outro";
-
-            // Insert default title chapter before this skip time if there's a gap
-            if (previousEndTime < startTime) {
-                vttString += `${formatTime(previousEndTime)} --> ${formatTime(
-                    startTime,
-                )}\n`;
-                vttString += `${animeVideoTitle} - Episode ${episodeNumber}\n\n`;
-            }
-
-            // Insert this skip time
-            vttString += `${formatTime(startTime)} --> ${formatTime(endTime)}\n`;
-            vttString += `${skipType}\n\n`;
-            previousEndTime = endTime;
-
-            // Insert default title chapter after the last skip time
-            if (
-                index === sortedSkipTimes.length - 1 &&
-                endTime < totalDuration
-            ) {
-                vttString += `${formatTime(endTime)} --> ${formatTime(
-                    totalDuration,
-                )}\n`;
-                vttString += `${animeVideoTitle} - Episode ${episodeNumber}\n\n`;
-            }
-        });
-
-        return vttString;
-    }
-
-    // Add this helper function to convert intro/outro to SkipTime format
-    function convertIntroOutroToSkipTimes(
-        introData?: { start: number; end: number },
-        outroData?: { start: number; end: number },
-    ): SkipTime[] {
-        const skipTimes: SkipTime[] = [];
-
-        if (introData) {
-            skipTimes.push({
-                interval: {
-                    startTime: introData.start,
-                    endTime: introData.end,
-                },
-                skipType: "op",
-            });
-        }
-
-        if (outroData) {
-            skipTimes.push({
-                interval: {
-                    startTime: outroData.start,
-                    endTime: outroData.end,
-                },
-                skipType: "ed",
-            });
-        }
-
-        return skipTimes;
-    }
-
-    interface Track {
-        file: string;
-        label?: string; // Optional because not all entries have it
-        kind: "captions" | "thumbnails" | string; // Can extend with other types if needed
-        default?: boolean; // Optional because not all entries have it
     }
 
     const applySource = (source: AnimeStreamSource) => {
@@ -850,8 +761,12 @@ export function Player({
                     if (resolveSourceUrl(source)) playable.push(source);
                 }
 
-                if (!intro && data?.intro) intro = data.intro;
-                if (!outro && data?.outro) outro = data.outro;
+                if (!intro && (data?.skip?.intro || data?.intro)) {
+                    intro = data.skip?.intro || data.intro;
+                }
+                if (!outro && (data?.skip?.outro || data?.outro)) {
+                    outro = data.skip?.outro || data.outro;
+                }
             }
 
             if (!playable.length) {
@@ -864,40 +779,24 @@ export function Player({
             applySource(playable[0]);
 
             if (intro || outro) {
-                const convertedSkipTimes = convertIntroOutroToSkipTimes(
-                    intro,
-                    outro,
-                );
+                const convertedSkipTimes = toSkipTimes(intro, outro);
                 setSkipTimes(convertedSkipTimes);
 
                 if (convertedSkipTimes.length > 0) {
                     const estimatedDuration = totalDuration || 1440;
-                    const vttContent = generateWebVTTFromSkipTimes(
+                    const vttContent = generateSkipTimesVtt(
                         convertedSkipTimes,
                         estimatedDuration,
+                        skipLabel,
                     );
                     const blob = new Blob([vttContent], { type: "text/vtt" });
                     const vttBlobUrl = URL.createObjectURL(blob);
                     setVttUrl(vttBlobUrl);
-                    setVttGenerated(true);
                 }
             }
         } catch {
             onFallbackToIframe?.();
         }
-    }
-
-    function formatTime(seconds: number): string {
-        const minutes = Math.floor(seconds / 60);
-        const remainingSeconds = Math.floor(seconds % 60);
-        return `${minutes.toString().padStart(2, "0")}:${remainingSeconds
-            .toString()
-            .padStart(2, "0")}`;
-    }
-
-    function getEpisodeNumber(id: string): string {
-        const parts = id.split("-");
-        return parts[parts.length - 1];
     }
 
     const toggleAutoPlay = () => setAutoPlay(!autoPlay);

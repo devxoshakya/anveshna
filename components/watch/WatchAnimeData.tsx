@@ -1,530 +1,350 @@
-import React, { useState, useEffect } from 'react';
-import styled from 'styled-components';
-import { Seasons } from './Seasons';
+import React, { useEffect, useState, type ReactNode } from 'react';
+import { ListVideo, X } from 'lucide-react';
 import { SiMyanimelist, SiAnilist } from 'react-icons/si';
+import { Seasons } from './Seasons';
+import { cn } from '@/lib/utils';
 
-const AnimeDataContainer = styled.div`
-  margin-bottom: 1.5rem;
+const removeHtmlTags = (description?: string | null) =>
+  (description || '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s*\(Source:[^)]*\)/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
-  @media (max-width: 1000px) {
-    margin-bottom: 0rem;
-  }
-`;
+const formatDate = (value?: string | null) => {
+  if (!value) return '—';
 
-const AnimeDataContainerTop = styled.div`
-  border-radius: var(--radius);
-  border: 2px solid var(--border);
-  background-color: var(--card);
-  margin: 1rem 0;
-  padding: 0.75rem;
-  
-  align-items: center;
-  flex-direction: row;
-  align-items: flex-start;
-  display: flex;
-`;
-const AnimeDataContainerMiddle = styled.div`
-  border-radius: var(--radius);
-  padding-top: 0.6rem;
-  align-items: center;
-  flex-direction: row;
-  align-items: flex-start;
-  display: flex;
-  @media (max-width: 500px) {
-    padding-top: 0.4rem;
-  }
-`;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  const date = match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    : new Date(value);
 
-const AnimeDataContainerBottom = styled.div`
-  margin-top: 0.6rem;
-  @media (max-width: 750px) {
-    margin-top: 0rem;
-  }
-`;
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      });
+};
 
-const ParentContainer = styled.div`
-  display: grid;
-  grid-template-columns: 1fr; // Default to single column for narrow screens
-  @media (min-width: 750px) {
-    grid-template-columns: 1.2fr 1fr; // Switch to two columns on wider screens
-  }
-  @media (min-width: 1500px) {
-    grid-template-columns: 1.25fr 1fr; // Switch to two columns on wider screens
-  }
-`;
+const capitalize = (value?: string | null) =>
+  value ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase() : '';
 
-const AnimeDataText = styled.div`
-  text-align: left;
-  font-size: 0.8rem;
-  .anime-title {
-    line-height: 1.6rem;
-    font-size: 1.5rem;
-    font-weight: bold;
-    color: var(--global-text);
-    margin-bottom: 0.5rem;
-    @media (max-width: 500px) {
-      font-size: 1.25rem;
-      margin-bottom: 0.2rem;
-    }
+const statusLabel = (status?: string | null) => {
+  switch ((status || '').toUpperCase()) {
+    case 'FINISHED':
+    case 'COMPLETED':
+      return 'Finished';
+    case 'RELEASING':
+    case 'ONGOING':
+      return 'Airing';
+    case 'NOT_YET_RELEASED':
+    case 'UPCOMING':
+      return 'Not Yet Released';
+    default:
+      return status || 'Unknown';
   }
-  .anime-title-romaji {
-    font-style: italic;
-    margin-top: 0rem;
-    line-height: 0.6rem;
-    margin-bottom: 0.5rem;
-    @media (max-width: 500px) {
-      line-height: 1rem;
-      margin-bottom: 0.25rem;
-    }
-  }
-  p {
-    color: #828181;
-    margin-top: 0rem;
-    margin-bottom: 0.2rem;
-    line-height: 1.3rem;
-    
-    @media (max-width: 500px) {
-      line-height: 1rem;
-    }
-  }
-  .Description {
-    line-height: 1rem;
-    max-width: 50rem;
-    font-size: 0.9rem;
-    padding: 0.6rem 0.75rem;
-    background-color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
-  strong {
-    color: var(--global-text);
-  }
-  .Seasons-Sections-Titles {
-    color: var(--global-text);
-    margin-top: 1rem;
-    font-size: 1.25rem;
-    font-weight: bold;
-  }
-`;
+};
 
-const AnimeInfoImage = styled.img`
-  border-radius: var(--radius);
-  max-height: 15rem;
-  width: 10.5rem;
-  margin-right: 1rem;
-  margin-bottom: 0.5rem;
-  @media (max-width: 500px) {
-    max-height: 12rem;
-    width: 8.5rem;
+const studioLabel = (studios: unknown) => {
+  if (Array.isArray(studios)) {
+    return (
+      studios
+        .map((studio: any) => studio?.name)
+        .filter(Boolean)
+        .join(', ') || 'Unknown'
+    );
   }
-`;
+  return typeof studios === 'string' && studios ? studios : 'Unknown';
+};
 
-const Button = styled.button`
-  padding: 0.5rem 0.6rem;
-  background-color: var(--accent);
-  color: white;
-  border: none;
-  border-radius: var(--radius);
-  cursor: pointer;
-  transition: background-color 0.3s ease;
-  outline: none;
+interface MetaItem {
+  label: string;
+  value: ReactNode;
+  mobileHidden?: boolean;
+}
 
-  &:hover,
-  &:active,
-  &:focus {
-    background-color: var(--primary-foreground);
-  }
-
-  @media (max-width: 1000px) {
-    display: block;
-    margin: 0 auto;
-    margin-bottom: 0.5rem;
-  }
-`;
-
-const ShowTrailerButton = styled(Button)`
-  margin-right: 1rem;
-  padding: 0.5rem;
-  width: 10.5rem; //same as anime picture width.
-  background-color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  transition:
-    background-color 0.3s ease,
-    transform 0.2s ease-in-out;
-  color: var(--global-text);
-  font-size: 0.85rem;
-  margin-bottom: 0.5rem;
-  &:hover,
-  &:active,
-  &:focus {
-    background-color: var(--primary-accent);
-    z-index: 2;
-  }
-  @media (max-width: 500px) {
-    font-size: 0.8rem;
-    width: 8.5rem;
-  }
-`;
-const MalAniContainer = styled.div`
-  display: flex; /* or grid */
-  gap: 0.5rem;
-  margin-right: 1rem;
-  
-`;
-
-const MalAnilistSvg = styled.div`
-  height: 2.5rem;
-  width: 5rem;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  color: var(--global-text);
-  background-color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  transition: 0.1s ease-in-out;
-
-  &:hover,
-  &:active,
-  &:focus {
-    transform: scale(1.05);
-  }
-
-  &:active {
-    transform: scale(0.975);
-  }
-
-  @media (max-width: 500px) {
-    width: 4rem;
-    height: 2rem;
-  }
-`;
-
-const IframeTrailer = styled.iframe`
-  aspect-ratio: 16/9;
-  margin-bottom: 2rem;
-  position: relative;
-  border: none;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-
-  @media (max-width: 1000px) {
-    width: 100%;
-    height: 100%;
-  }
-`;
-
-const TrailerOverlay = styled.div`
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  animation: fadeIn 0.3s ease-in-out;
-  animation: slideUp 0.3s ease-in-out;
-  aspect-ratio: 16 / 9; // Maintain a 16:9 aspect ratio
-`;
-
-const TrailerOverlayContent = styled.div`
-  width: 60%; // Adjusted width for better visibility
-  aspect-ratio: 16 / 9; // Maintain a 16:9 aspect ratio
-  background: white;
-  border-radius: var(--global-border-radius);
-  overflow: hidden;
-  background-color: var(--global-div);
-  @media (max-width: 500px) {
-    width: 95%;
-  }
-`;
+function MetaRow({ item }: { item: MetaItem }) {
+  return (
+    <div
+      className={cn(
+        'flex items-baseline gap-2 text-xs sm:text-[13px]',
+        item.mobileHidden && 'hidden md:flex',
+      )}
+    >
+      <dt className="shrink-0 text-muted-foreground">{item.label}:</dt>
+      <dd className="min-w-0 font-bold text-foreground">{item.value}</dd>
+    </div>
+  );
+}
 
 export const WatchAnimeData: React.FC<{ animeData: any }> = ({
   animeData,
 }) => {
   const [showTrailer, setShowTrailer] = useState(false);
-
-  const removeHTMLTags = (description: string): string => {
-    return description.replace(/<[^>]+>/g, '').replace(/\([^)]*\)/g, '');
-  };
-
-  const toggleTrailer = () => {
-    setShowTrailer(!showTrailer);
-  };
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
+    setExpanded(false);
+  }, [animeData.id]);
+
+  useEffect(() => {
+    if (!showTrailer) return;
+
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && showTrailer) {
-        setShowTrailer(false);
-      }
+      if (event.key === 'Escape') setShowTrailer(false);
     };
 
     document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-    };
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [showTrailer]);
 
-  function capitalizeFirstLetter(str: string) {
-    if (!str) return str;
-    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-  }
+  const title =
+    animeData.title?.english ||
+    animeData.title?.romaji ||
+    animeData.title?.userPreferred ||
+    'Untitled';
+  const romaji =
+    animeData.title?.romaji &&
+    animeData.title.romaji !== title &&
+    animeData.title.romaji;
+  const description = removeHtmlTags(animeData.description);
+  const genres: string[] = Array.isArray(animeData.genres)
+    ? animeData.genres
+    : [];
+  const rating = animeData.averageScore ?? animeData.rating ?? animeData.score;
+  const episodes =
+    animeData.totalEpisodes ??
+    animeData.episodes ??
+    animeData.episodesList?.length;
+  const unreleased = ['NOT_YET_RELEASED', 'UPCOMING'].includes(
+    (animeData.status || '').toUpperCase(),
+  );
+  const season = unreleased
+    ? null
+    : animeData.season
+      ? `${capitalize(animeData.season)} ${animeData.seasonYear || animeData.year || ''}`.trim()
+      : animeData.seasonYear
+        ? String(animeData.seasonYear)
+        : null;
+  const hasTrailer = Boolean(animeData.trailer?.id);
+  const relations = (animeData.relations || []).filter((relation: any) =>
+    ['PREQUEL', 'SEQUEL'].includes(
+      (relation?.relationType || '').toUpperCase(),
+    ),
+  );
 
-  const isScreenUnder500px = () => window.innerWidth < 500;
+  const leftMeta: MetaItem[] = [
+    { label: 'Format', value: animeData.format || '—' },
+    { label: 'Status', value: statusLabel(animeData.status) },
+    { label: 'Episodes', value: episodes || '—' },
+    {
+      label: 'Rating',
+      value: rating ? (
+        <span>
+          <span className="text-amber-400">{rating}</span>
+          <span className="text-[10px] font-normal text-muted-foreground">
+            {' '}
+            /100
+          </span>
+        </span>
+      ) : (
+        '—'
+      ),
+    },
+    ...(animeData.duration
+      ? [
+          {
+            label: 'Duration',
+            value: `${animeData.duration} min`,
+            mobileHidden: true,
+          },
+        ]
+      : []),
+    ...(season
+      ? [{ label: 'Season', value: season, mobileHidden: true }]
+      : []),
+  ];
+
+  const rightMeta: MetaItem[] = [
+    { label: 'Start Date', value: formatDate(animeData.startDate) },
+    { label: 'End Date', value: formatDate(animeData.endDate) },
+    { label: 'Country', value: animeData.countryOfOrigin || 'Unknown' },
+    { label: 'Adult', value: animeData.isAdult ? 'Yes' : 'No' },
+    { label: 'Studios', value: studioLabel(animeData.studios) },
+  ];
+
+  const anilistUrl =
+    animeData.siteUrl || `https://anilist.co/anime/${animeData.id}`;
+  const malUrl = animeData.malId
+    ? `https://myanimelist.net/anime/${animeData.malId}`
+    : null;
+
+  const descriptionBlock = description ? (
+    <>
+      <p
+        className={cn(
+          'rounded-md border border-border/70 bg-muted/20 p-3 text-xs leading-relaxed text-muted-foreground',
+          !expanded && 'line-clamp-[8] md:line-clamp-3',
+        )}
+      >
+        {description}
+      </p>
+      <button
+        type="button"
+        onClick={() => setExpanded((value) => !value)}
+        aria-expanded={expanded}
+        aria-label={expanded ? 'Show less' : 'Show more'}
+        className="mt-2 flex h-7 w-full items-center justify-center rounded-md border border-border/70 bg-muted/20 text-muted-foreground transition-colors hover:bg-accent"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className={cn(
+            'h-4 w-4 transition-transform',
+            expanded && 'rotate-180',
+          )}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+    </>
+  ) : null;
 
   return (
     <>
-      {animeData && (
-        <AnimeDataContainer>
-          <AnimeDataContainerTop>
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-              }}
-            >
-              <AnimeInfoImage src={animeData.image} alt='Anime Title Image' />
-              {animeData.trailer &&
-                animeData.status !== 'Not yet aired' &&
-                animeData.status !== 'NOT_YET_RELEASED' && (
-                <ShowTrailerButton onClick={toggleTrailer}>
-                  <p>
-                    <strong>TRAILER</strong>
-                  </p>
-                </ShowTrailerButton>
-              )}
-              {showTrailer && (
-                <TrailerOverlay onClick={toggleTrailer}>
-                  <TrailerOverlayContent onClick={(e) => e.stopPropagation()}>
-                    <IframeTrailer
-                      src={`https://www.youtube.com/embed/${animeData.trailer.id}`}
-                      allowFullScreen
-                    />
-                  </TrailerOverlayContent>
-                </TrailerOverlay>
-              )}
-              <MalAniContainer>
-                {animeData.id && (
-                  <a
-                    href={`https://anilist.co/${!animeData.type ? 'anime' : animeData.type.toLowerCase() === 'manga' || animeData.type.toLowerCase() === 'novel' ? 'manga' : 'anime'}/${animeData.id}`}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                  >
-                    <MalAnilistSvg>
-                      <SiAnilist size={'1.5rem'} />
-                    </MalAnilistSvg>
-                  </a>
-                )}
-                {animeData.malId && (
-                  <a
-                    href={`https://myanimelist.net/${!animeData.type ? 'anime' : animeData.type.toLowerCase() === 'manga' || animeData.type.toLowerCase() === 'novel' ? 'manga' : 'anime'}/${animeData.malId}`}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                  >
-                    <MalAnilistSvg>
-                      <SiMyanimelist size={'2.75rem'} />
-                    </MalAnilistSvg>
-                  </a>
-                )}
-              </MalAniContainer>
-            </div>
-            <AnimeDataText>
-              <>
-                <p className='anime-title'>
-                  {animeData.title.english
-                    ? animeData.title.english
-                    : animeData.title.romaji}
-                </p>
-                <p
-                  className='anime-title-romaji'
-                  style={{ color: animeData.color }}
+      <div className="mb-4 rounded-xl border bg-card p-3 md:p-4">
+        <div className="flex gap-x-3 md:gap-x-5">
+          <div className="flex w-[8.75rem] shrink-0 flex-col gap-2 md:w-[10.3rem]">
+            <img
+              src={animeData.image}
+              alt={`${title} cover`}
+              loading="lazy"
+              className="aspect-[165/232] w-full rounded-lg object-cover"
+            />
+            {hasTrailer ? (
+              <button
+                type="button"
+                onClick={() => setShowTrailer(true)}
+                className="flex h-9 w-full items-center justify-center rounded-md border bg-muted/40 text-xs font-extrabold uppercase transition-colors hover:bg-accent"
+              >
+                Trailer
+              </button>
+            ) : null}
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href={anilistUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open on AniList"
+                className="flex h-10 items-center justify-center rounded-md border bg-muted/40 transition-colors hover:bg-accent"
+              >
+                <SiAnilist className="h-6 w-6" />
+              </a>
+              {malUrl ? (
+                <a
+                  href={malUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Open on MyAnimeList"
+                  className="flex h-10 items-center justify-center rounded-md border bg-muted/40 transition-colors hover:bg-accent"
                 >
-                  {animeData.title.romaji
-                    ? animeData.title.romaji
-                    : animeData.title.native}
-                </p>
-              </>
-              {!isScreenUnder500px() && animeData.description && (
-                <AnimeDataText>
-                  <p className='Description'>
-                    {removeHTMLTags(animeData.description)}
-                  </p>
-                </AnimeDataText>
-              )}
-              <ParentContainer>
-                <AnimeDataContainerMiddle>
-                  <AnimeDataText>
-                    {animeData.format ? (
-                      <p>
-                        Type: <strong>{animeData.format}</strong>
-                      </p>
-                    ) : (
-                      <p>
-                        Type: <strong>Unknown</strong>
-                      </p>
-                    )}
-                    {animeData.seasonYear ? (
-                      <p>
-                        Year: <strong>{animeData.seasonYear}</strong>
-                      </p>
-                    ) : (
-                      <p>
-                        Year: <strong>Unknown</strong>
-                      </p>
-                    )}
-                    {animeData.status && (
-                      <p>
-                        Status:{' '}
-                        <strong>
-                          {animeData.status === 'Completed' ||
-                          animeData.status === 'FINISHED'
-                            ? 'Finished'
-                            : animeData.status === 'RELEASING'
-                              ? 'Airing'
-                              : animeData.status === 'NOT_YET_RELEASED'
-                                ? 'Not yet aired'
-                                : animeData.status}
-                        </strong>
-                      </p>
-                    )}
-                    {animeData.averageScore !== null ? (
-                      <p>
-                        Rating: <strong>{animeData.averageScore}</strong>
-                      </p>
-                    ) : (
-                      <p>
-                        Rating: <strong>Unknown</strong>
-                      </p>
-                    )}
-                    {animeData.studios && animeData.studios.length > 0 ? (
-                      <p>
-                        Studios: <strong>{animeData.studios}</strong>
-                      </p>
-                    ) : (
-                      <p>
-                        Studios: <strong>Unknown</strong>
-                      </p>
-                    )}
-                  </AnimeDataText>
-                </AnimeDataContainerMiddle>
-                <AnimeDataContainerBottom>
-                  <AnimeDataText>
-                    {animeData.totalEpisodes !== null ? (
-                      <p>
-                        Episodes: <strong>{animeData.totalEpisodes}</strong>
-                      </p>
-                    ) : (
-                      <p>
-                        Episodes: <strong>Unknown</strong>
-                      </p>
-                    )}
-                    {animeData.duration ? (
-                      <p>
-                        Duration: <strong>{animeData.duration} min</strong>
-                      </p>
-                    ) : (
-                      <p>
-                        Duration: <strong>Unknown</strong>
-                      </p>
-                    )}
-                    {animeData.season ? (
-                      <p>
-                        Season:{' '}
-                        <strong>
-                          {capitalizeFirstLetter(animeData.season)}
-                        </strong>
-                      </p>
-                    ) : (
-                      <p>
-                        Season: <strong>Unknown</strong>
-                      </p>
-                    )}
-                    {animeData.countryOfOrigin && (
-                      <p>
-                        Country: <strong>{animeData.countryOfOrigin}</strong>
-                      </p>
-                    )}
-                    {/* timeUntilAiring */}
-                    {/* {animeData.nextAiringEpisode && (
-                      <p>
-                        AiringTime:{" "}
-                        <strong>
-                          {animeData.nextAiringEpisode.timeUntilAiring}
-                        </strong>
-                      </p>
-                    )} */}
-                    {/* {animeData.startDate && (
-                      <p>
-                        Date aired:
-                        <strong>
-                          {' '}
-                          {getDateString(animeData.startDate)}
-                          {animeData.endDate
-                            ? ` to ${
-                                animeData.endDate.month &&
-                                animeData.endDate.year
-                                  ? getDateString(animeData.endDate)
-                                  : '?'
-                              }`
-                            : animeData.status === 'Ongoing'
-                              ? ''
-                              : ' to ?'}
-                        </strong>
-                      </p>
-                    )} */}
-                    {animeData.genres && animeData.genres.length > 0 ? (
-                      <p>
-                        Genres: <strong>{animeData.genres.join(', ')}</strong>
-                      </p>
-                    ) : (
-                      <p>
-                        Genres: <strong>Unknown</strong>
-                      </p>
-                    )}
-                  </AnimeDataText>
-                </AnimeDataContainerBottom>
-              </ParentContainer>
-            </AnimeDataText>
-          </AnimeDataContainerTop>
-          {isScreenUnder500px() && animeData.description && (
-            <AnimeDataText>
-              <p className='Description'>
-                <strong>Description: </strong>
-                {removeHTMLTags(animeData.description)}
+                  <SiMyanimelist className="h-6 w-6" />
+                </a>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-1 flex-col">
+            <h1 className="text-xl font-extrabold leading-tight sm:text-2xl md:text-[28px]">
+              {title}
+            </h1>
+            {romaji ? (
+              <p className="mt-0.5 text-xs italic text-muted-foreground sm:text-sm">
+                {romaji}
               </p>
-            </AnimeDataText>
-          )}
-        </AnimeDataContainer>
-      )}
-      {animeData.relations &&
-        animeData.relations.some(
-          (relation: any) =>
-            (relation?.relationType || '').toUpperCase() === 'PREQUEL' ||
-            (relation?.relationType || '').toUpperCase() === 'SEQUEL',
-        ) && (
-          <>
-            <AnimeDataText>
-              <p className='Seasons-Sections-Titles'>SEASONS</p>
-              <Seasons
-                relations={animeData.relations.filter(
-                  (relation: any) =>
-                    (relation?.relationType || '').toUpperCase() === 'PREQUEL' ||
-                    (relation?.relationType || '').toUpperCase() === 'SEQUEL',
-                )}
-              />
-            </AnimeDataText>
-          </>
-        )}
+            ) : null}
+            {genres.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {genres.map((genre) => (
+                  <span
+                    key={genre}
+                    className="rounded-full bg-[#f5a623] px-2.5 py-0.5 text-[11px] font-bold text-black"
+                  >
+                    {genre}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+
+            {descriptionBlock ? (
+              <div className="order-3 mt-3 hidden md:block">
+                {descriptionBlock}
+              </div>
+            ) : null}
+
+            <dl className="order-2 mt-3 grid grid-cols-1 gap-x-12 gap-y-1.5 md:order-4 md:grid-cols-2">
+              <div className="space-y-1.5">
+                {leftMeta.map((item) => (
+                  <MetaRow key={item.label} item={item} />
+                ))}
+              </div>
+              <div className="space-y-1.5">
+                {rightMeta.map((item) => (
+                  <MetaRow key={item.label} item={item} />
+                ))}
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        {descriptionBlock ? (
+          <div className="mt-3 md:hidden">{descriptionBlock}</div>
+        ) : null}
+      </div>
+
+      {showTrailer && hasTrailer ? (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          role="presentation"
+          onClick={() => setShowTrailer(false)}
+        >
+          <div
+            className="relative aspect-video w-full max-w-4xl overflow-hidden rounded-lg bg-black"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label="Close trailer"
+              onClick={() => setShowTrailer(false)}
+              className="absolute right-2 top-2 z-10 rounded-full bg-black/70 p-1.5 text-white transition-colors hover:bg-black"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <iframe
+              src={`https://www.youtube.com/embed/${animeData.trailer.id}`}
+              title={`${title} trailer`}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="h-full w-full border-0"
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {relations.length > 0 ? (
+        <section className="mb-6">
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold uppercase">
+            <ListVideo className="h-5 w-5" />
+            Seasons
+          </h2>
+          <Seasons relations={relations} current={animeData} />
+        </section>
+      ) : null}
     </>
   );
 };

@@ -395,8 +395,8 @@ function normalizeStreamingResponse(payload: any, fallbackServer: string, catego
             sources,
             subtitles,
             tracks: mergedTracks,
-            intro: data?.intro || null,
-            outro: data?.outro || null,
+            intro: data?.skip?.intro || data?.intro || null,
+            outro: data?.skip?.outro || data?.outro || null,
             server: data?.server || fallbackServer,
         },
     };
@@ -534,9 +534,9 @@ export async function fetchAnimeEpisodeList(
     animeId: string,
     provider: string = 'megaplay',
 ) {
-    const params = new URLSearchParams({ provider });
+    const params = new URLSearchParams({ provider, probe: 'false' });
     const url = `${ANVESHNA_API_URL}api/anime/${animeId}/episodes?${params.toString()}`;
-    const cacheKey = generateCacheKey('animeEpisodeList', animeId, provider);
+    const cacheKey = generateCacheKey('animeEpisodeList', animeId, provider, 'probe=false');
     const response = await fetchFromProxy(url, animeEpisodeListCache, cacheKey);
 
     return response?.data?.episodes || [];

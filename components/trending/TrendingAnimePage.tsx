@@ -50,7 +50,7 @@ export default function TrendingAnimePage() {
   };
 
   return (
-    <div className="p-0 mt-16 max-w-8xl mx-auto">
+    <div className="mt-16 max-w-8xl mx-auto px-3 sm:px-4 md:px-0">
       <div className="mb-8 bg-background rounded-lg border border-[color:var(--border)] p-4 shadow-sm">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-center md:text-left w-full md:w-auto mb-3 md:mb-0">

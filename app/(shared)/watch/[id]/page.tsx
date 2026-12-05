@@ -8,6 +8,7 @@ import { MediaSource } from "@/components/watch/video/MediaSource";
 import { EpisodeList } from "@/components/watch/EpisodeList";
 import { WatchAnimeData } from "@/components/watch/WatchAnimeData";
 import { AnimeDataList } from "@/components/watch/AnimeDataList";
+import { UnreleasedHero } from "@/components/watch/UnreleasedHero";
 import { ArrowLeft } from "lucide-react";
 import Loader from "@/app/loading";
 
@@ -26,8 +27,34 @@ interface Episode {
   image?: string;
   description?: string;
   createdAt?: string;
+  aired?: string;
+  sub?: boolean;
+  dub?: boolean;
   url?: string;
 }
+
+interface EpisodeDetails {
+  number: number;
+  title?: string | null;
+  image?: string | null;
+  aired?: string | null;
+  description?: string | null;
+  providers?: Record<
+    string,
+    { servers?: Record<string, number> | null } | null
+  > | null;
+}
+
+const hasTrack = (
+  providers: EpisodeDetails['providers'],
+  type: 'sub' | 'dub',
+) =>
+  ['megaplay', 'anikoto'].some(
+    (provider) => (providers?.[provider]?.servers?.[type] || 0) > 0,
+  );
+
+const isUnreleasedStatus = (status?: string | null) =>
+  ['NOT_YET_RELEASED', 'UPCOMING'].includes((status || '').toUpperCase());
 
 interface AnimeInfo {
   id: string;
@@ -61,21 +88,24 @@ export default function WatchPage({ params }: PageProps) {
   const [episodeError, setEpisodeError] = useState<string | null>(null);
   const [serverName, setServerName] = useState<string>("hls");
   const [language, setLanguage] = useState<string>("sub");
+  const [downloadLink, setDownloadLink] = useState<string>("");
   const lastNextNavigationAtRef = useRef(0);
 
   // Use the megaplay episode list when available, otherwise fall back to placeholder episodes.
   const episodes = useMemo<Episode[]>(() => {
-    if (!animeInfo) return [];
+    if (!animeInfo || isUnreleasedStatus(animeInfo.status)) return [];
 
     const animeTitle =
       animeInfo.title?.english || animeInfo.title?.romaji || "Unknown Anime";
 
-    const buildEpisode = (
-      number: number,
-      title?: string,
-      image?: string,
-      createdAt?: string,
-    ): Episode => {
+    const buildEpisode = ({
+      number,
+      title,
+      image,
+      aired,
+      description,
+      providers,
+    }: EpisodeDetails): Episode => {
       const id = `${animeInfo.id ?? animeId}::ep=${number}`;
 
       return {
@@ -85,19 +115,24 @@ export default function WatchPage({ params }: PageProps) {
         session: id,
         title: title || `Episode ${number}`,
         image: image || animeInfo.image || animeInfo.cover || "",
-        description: `${animeTitle} episode ${number}`,
-        createdAt: createdAt || "",
+        description: description || `${animeTitle} episode ${number}`,
+        createdAt: aired || "",
+        aired: aired || "",
+        sub: hasTrack(providers, 'sub'),
+        dub: hasTrack(providers, 'dub'),
       };
     };
 
     if (episodeList.length > 0) {
       return episodeList.map((episode) =>
-        buildEpisode(
-          episode.number,
-          episode.title,
-          episode.thumbnail,
-          episode.aired,
-        ),
+        buildEpisode({
+          number: episode.number,
+          title: episode.title,
+          image: episode.thumbnail,
+          aired: episode.aired,
+          description: episode.description,
+          providers: episode.providers,
+        }),
       );
     }
 
@@ -105,7 +140,7 @@ export default function WatchPage({ params }: PageProps) {
       Number(animeInfo.totalEpisodes || animeInfo.currentEpisode || animeInfo.episodes) || 0;
 
     return Array.from({ length: totalEpisodes }, (_, index) =>
-      buildEpisode(index + 1),
+      buildEpisode({ number: index + 1 }),
     );
   }, [animeInfo, animeId, episodeList]);
 
@@ -167,6 +202,7 @@ export default function WatchPage({ params }: PageProps) {
 
     let cancelled = false;
     setEpisodeList([]);
+    setEpisodeError(null);
 
     fetchAnimeEpisodeList(animeId)
       .then((list) => {
@@ -189,7 +225,11 @@ export default function WatchPage({ params }: PageProps) {
     if (!episodes.length) {
       setCurrentEpisode(null);
       if (!animeLoading && animeInfo) {
-        setEpisodeError("No episodes were returned for this anime.");
+        setEpisodeError(
+          isUnreleasedStatus(animeInfo.status)
+            ? null
+            : "No episodes were returned for this anime.",
+        );
       }
       return;
     }
@@ -254,6 +294,10 @@ export default function WatchPage({ params }: PageProps) {
       saveToWatchHistory(currentEpisode);
     }
   }, [currentEpisode, animeInfo, saveToWatchHistory]);
+
+  useEffect(() => {
+    setDownloadLink("");
+  }, [currentEpisode?.id]);
 
   // Handle episode selection
   const handleEpisodeSelect = useCallback(
@@ -326,7 +370,11 @@ export default function WatchPage({ params }: PageProps) {
     );
   }
 
-  if (!animeInfo || !currentEpisode) return null;
+  if (!animeInfo) return null;
+
+  const unreleased = isUnreleasedStatus(animeInfo.status);
+  const episode = unreleased ? null : currentEpisode;
+  if (!unreleased && !episode) return null;
 
   const animeTitle =
     animeInfo.title?.english || animeInfo.title?.romaji || "Unknown Anime";
@@ -334,54 +382,59 @@ export default function WatchPage({ params }: PageProps) {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-9xl mx-auto mt-16 px-3 sm:px-4">
+        {unreleased ? <UnreleasedHero anime={animeInfo} /> : null}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24rem] gap-6">
-          <div className="relative min-w-0 rounded-lg w-full">
-            {currentEpisode ? (
-              <UnifiedPlayer
-                episodeId={currentEpisode.id}
-                anilistId={animeId}
-                banner={animeInfo.cover}
-                malId={animeInfo.malId}
-                onEpisodeEnd={handleEpisodeEnd}
-                onPrevEpisode={goToPreviousEpisode}
-                onNextEpisode={goToNextEpisode}
-                animeTitle={animeTitle}
-                episodeNumber={episodeNumber.toString()}
-                serverName={serverName}
-                language={language}
-                hasNextEpisode={Boolean(nextEpisode)}
-                nextEpisodeNumber={nextEpisode?.episode}
-                onFallbackToIframe={() => setServerName("iframe")}
-              />
-            ) : (
-              <div className="flex items-center justify-center h-full">
-                <div className="text-center">
-                  <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
-                  <p className="text-muted-foreground">Loading video...</p>
+          {episode ? (
+            <>
+              <div className="relative min-w-0 rounded-lg w-full">
+                <UnifiedPlayer
+                  episodeId={episode.id}
+                  anilistId={animeId}
+                  banner={animeInfo.cover}
+                  malId={animeInfo.malId}
+                  updateDownloadLink={setDownloadLink}
+                  onEpisodeEnd={handleEpisodeEnd}
+                  onPrevEpisode={goToPreviousEpisode}
+                  onNextEpisode={goToNextEpisode}
+                  animeTitle={animeTitle}
+                  episodeNumber={episodeNumber.toString()}
+                  serverName={serverName}
+                  language={language}
+                  hasNextEpisode={Boolean(nextEpisode)}
+                  nextEpisodeNumber={nextEpisode?.episode}
+                  onFallbackToIframe={() => setServerName("iframe")}
+                />
+              </div>
+
+              <div className="relative min-w-0 min-h-0">
+                <div className="bg-card border border-border rounded-lg xl:absolute xl:inset-0 xl:overflow-hidden">
+                  <EpisodeList
+                    animeId={animeId}
+                    episodes={episodes}
+                    selectedEpisodeId={episode.id}
+                    onEpisodeSelect={handleEpisodeSelect}
+                  />
                 </div>
               </div>
-            )}
-          </div>
-
-          <div className="relative min-w-0 min-h-0">
-            <div className="bg-card border border-border rounded-lg xl:absolute xl:inset-0 xl:overflow-hidden">
-              <EpisodeList
-                animeId={animeId}
-                episodes={episodes}
-                selectedEpisodeId={currentEpisode.id}
-                onEpisodeSelect={handleEpisodeSelect}
-              />
-            </div>
-          </div>
+            </>
+          ) : null}
 
           <div className="min-w-0 space-y-4">
-            <MediaSource
-              serverName={serverName}
-              setServerName={setServerName}
-              language={language}
-              setLanguage={setLanguage}
-              episodeId={episodeNumber.toString()}
-            />
+            {episode ? (
+              <MediaSource
+                serverName={serverName}
+                setServerName={setServerName}
+                language={language}
+                setLanguage={setLanguage}
+                episodeId={episodeNumber.toString()}
+                episodeTitle={episode.title}
+                episodeDescription={episode.description}
+                aired={episode.aired}
+                sub={episode.sub}
+                dub={episode.dub}
+                downloadUrl={downloadLink}
+              />
+            ) : null}
             <WatchAnimeData animeData={animeInfo} />
           </div>
 

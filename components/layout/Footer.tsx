@@ -10,7 +10,7 @@ const PageWrapper = styled.div`
     padding-right: 16px;
     border-top: 1px solid var(--border);
     @media (max-width: 1000px) {
-        padding: 0 0.5rem;
+        padding: 0 1rem;
     }
 `;
 

@@ -168,7 +168,7 @@ export default function HistoryPage() {
         {/* Controls */}
         <div className="flex flex-col md:flex-row gap-4 mb-6">
           {/* Dropdown filters */}
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <select
               defaultValue="continue"
               className="h-10 rounded-md border bg-background px-4 text-sm min-w-[150px]"
@@ -231,7 +231,7 @@ export default function HistoryPage() {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {watchHistoryItems.map((item) => {
               const currentTimeFormatted = formatTime(
                 item.playbackInfo.currentTime
@@ -276,7 +276,7 @@ export default function HistoryPage() {
                     {hasProgress && (
                       <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/30">
                         <div
-                          className="h-full bg-white"
+                          className="h-full bg-red-500"
                           style={{
                             width: `${Math.max(
                               item.playbackInfo.playbackPercentage,

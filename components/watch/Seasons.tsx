@@ -1,139 +1,142 @@
 import React from 'react';
-import styled from 'styled-components';
-import  Link  from 'next/link';
-import { getMediaHref } from '@/lib/utils';
+import Link from 'next/link';
+import { cn, getMediaHref } from '@/lib/utils';
 
-const SeasonCardContainer = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: left;
-  gap: 1rem;
-  margin-top: 1rem;
-  margin-bottom: 1rem;
-  @media (max-width: 500px) {
-    flex-direction: row;
-    justify-content: stretch;
-    width: 100%;
+const titleOf = (relation: any) =>
+  relation.title?.english ||
+  relation.title?.romaji ||
+  relation.title?.userPreferred ||
+  'Untitled';
+
+const formatOf = (relation: any) =>
+  (relation.format || relation.type || '').toUpperCase();
+
+const isMovie = (relation: any) =>
+  formatOf(relation) === 'MOVIE' || /\bmovie\b/i.test(titleOf(relation));
+
+const formatLabel = (relation: any) => {
+  switch (formatOf(relation)) {
+    case 'TV_SHORT':
+      return 'TV Short';
+    case 'OVA':
+      return 'OVA';
+    case 'ONA':
+      return 'ONA';
+    case 'SPECIAL':
+      return 'Special';
+    default:
+      return 'TV';
   }
-`;
+};
 
-const SeasonCard = styled(Link)`
-  background-size: cover;
-  background-position: center;
-  padding: 0.9rem;
-  height: 10rem;
-  width: 22rem;
-  @media (max-width: 500px) {
-    height: 4rem;
-    width: 100%;
-    padding: 0rem;
+const labelOf = (relation: any, isCurrent: boolean) => {
+  const seasonMatch = titleOf(relation).match(/season\s+(\d+)/i);
+  if (seasonMatch) return `Season ${seasonMatch[1]}`;
+  if (isMovie(relation)) return 'Movie';
+  if (isCurrent) return formatLabel(relation);
+
+  const type = (relation.relationType || '').toUpperCase();
+  if (type === 'PREQUEL') return 'Previous';
+  if (type === 'SEQUEL') return 'Next';
+
+  return formatLabel(relation);
+};
+
+const coverOf = (relation: any) => relation.cover || relation.image;
+
+const yearOf = (relation: any) =>
+  relation.year || relation.releaseDate?.slice(0, 4);
+
+const orderOf = (relation: any) => {
+  const type = (relation.relationType || '').toUpperCase();
+  if (relation.isCurrent) return 1;
+  if (type === 'PREQUEL') return 0;
+  if (type === 'SEQUEL') return 2;
+  return 1;
+};
+
+const directionOf = (relation: any) => {
+  const type = (relation.relationType || '').toUpperCase();
+  if (type === 'PREQUEL') return 'Previous';
+  if (type === 'SEQUEL') return 'Next';
+  return null;
+};
+
+export const Seasons: React.FC<{
+  relations: any[];
+  current?: any;
+}> = ({ relations, current }) => {
+  const items = [...relations];
+
+  if (
+    current?.id &&
+    !items.some((relation) => String(relation.id) === String(current.id))
+  ) {
+    items.push({ ...current, isCurrent: true });
   }
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  border-radius: 0.3rem;
-  box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-  cursor: pointer;
-  text-decoration: none;
 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.5);
-    border-radius: var(--global-border-radius);
-    z-index: 1;
-  }
-  transition: transform 0.2s ease-in-out;
-
-  &:hover,
-  &:active &:focus {
-    transform: translateY(-5px);
-    @media (max-width: 500px) {
-      transform: none;
-    }
-  }
-`;
-
-const Content = styled.div`
-  position: relative;
-  z-index: 2;
-`;
-
-const SeasonName = styled.div`
-  font-size: 0.9rem;
-  @media (max-width: 500px) {
-    display: none;
-    width: 8rem;
-    font-size: 0.8rem;
-  }
-  color: white;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
-`;
-
-const RelationType = styled.div`
-  font-size: 1.3rem;
-  @media (max-width: 500px) {
-    font-size: 1.1rem;
-    width: 8rem;
-    margin-bottom: 0.25rem;
-  }
-  font-weight: bold;
-  color: white;
-  border-radius: var(--global-border-radius);
-  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
-  margin-bottom: 0.75rem;
-`;
-
-export const Seasons: React.FC<{ relations: any[] }> = ({ relations }) => {
-  const sortedRelations = relations.sort((a, b) => {
-    if (a.relationType === 'PREQUEL' && b.relationType !== 'PREQUEL') {
-      return -1;
-    }
-    if (a.relationType !== 'PREQUEL' && b.relationType === 'PREQUEL') {
-      return 1;
-    }
-    return 0;
+  const sorted = items.sort((a, b) => {
+    const yearA = Number(yearOf(a)) || 0;
+    const yearB = Number(yearOf(b)) || 0;
+    if (yearA !== yearB) return yearA - yearB;
+    return orderOf(a) - orderOf(b);
   });
 
   return (
-    <SeasonCardContainer>
-      {sortedRelations.map((relation) => {
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
+      {sorted.map((relation, index) => {
+        const title = titleOf(relation);
+        const year = yearOf(relation);
+        const isCurrent =
+          Boolean(relation.isCurrent) ||
+          String(relation.id) === String(current?.id);
         const href = getMediaHref(relation);
         const isExternal = href.startsWith('http');
-        const relationTitle =
-          relation.title?.english ||
-          relation.title?.romaji ||
-          relation.title?.userPreferred;
+        const direction = isCurrent ? 'Current' : directionOf(relation);
+        const isLastOdd =
+          sorted.length % 2 === 1 && index === sorted.length - 1;
 
         return (
-        <SeasonCard
-          key={relation.id}
-          href={href}
-          target={isExternal ? '_blank' : undefined}
-          rel={isExternal ? 'noopener noreferrer' : undefined}
-          title={`${isExternal ? 'Open' : 'Watch'} ${relationTitle}`}
-          aria-label={`${isExternal ? 'Open' : 'Watch'} ${relationTitle}`}
-          style={{ backgroundImage: `url(${relation.image})` }}
-        >
-          <img
-            src={relation.image}
-            alt={`${relationTitle} Cover`}
-            style={{ display: 'none' }}
-          />
-          <Content>
-            <RelationType>{relation.relationType}</RelationType>
-            <SeasonName>{relationTitle}</SeasonName>
-          </Content>
-        </SeasonCard>
+          <Link
+            key={relation.id}
+            href={href}
+            target={isExternal ? '_blank' : undefined}
+            rel={isExternal ? 'noopener noreferrer' : undefined}
+            title={title}
+            aria-label={`${isExternal ? 'Open' : 'Watch'} ${title}`}
+            className={cn(
+              'group relative flex aspect-[2.05/1] overflow-hidden rounded-lg border bg-card',
+              isLastOdd &&
+                'col-span-2 aspect-[3.4/1] md:col-span-1 md:aspect-[2.05/1]',
+            )}
+          >
+            <img
+              src={coverOf(relation)}
+              alt={`${title} cover`}
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/10" />
+
+            {direction ? (
+              <span className="absolute left-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">
+                {direction}
+              </span>
+            ) : null}
+
+            <div className="relative z-10 mt-auto flex w-full flex-col items-center px-2 pb-2.5 text-center text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.95)]">
+              <span className="text-base font-extrabold leading-tight sm:text-lg md:text-xl">
+                {labelOf(relation, isCurrent)}
+              </span>
+              {year ? (
+                <span className="text-xs font-semibold leading-tight opacity-85 md:text-sm">
+                  {year}
+                </span>
+              ) : null}
+            </div>
+          </Link>
         );
       })}
-    </SeasonCardContainer>
+    </div>
   );
 };
