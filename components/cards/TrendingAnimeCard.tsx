@@ -4,38 +4,35 @@ import { StatusIndicator } from "@/components/shared/StatusIndicator";
 import { FaStar, FaCalendarAlt, FaFire, FaTv } from "react-icons/fa";
 import { SiMyanimelist, SiAnilist } from "react-icons/si";
 import { cn } from "@/lib/utils";
+import { toMediaSummary } from "@/lib/media";
 
 interface WindBreakerAnimeCardProps {
   anime: any;
+  priority?: boolean;
 }
 
 export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
   anime,
+  priority = false,
 }) => {
-  // Extract properties
-  const id = anime.id;
-  const title =
-    anime.title?.english ||
-    anime.title?.userPreferred ||
-    anime.title?.romaji ||
-    anime.title;
-  const romajiTitle = anime.title?.romaji || "";
-  const description = anime.description || "";
-  const image = anime.image || anime.coverImage;
-  const cover = anime.cover;
-  const trailer = anime.trailer;
-  const type = anime.type;
-  const releaseDate = anime.year || anime.releaseDate?.slice(0, 4);
-  const popularity = anime.popularity;
-  const episodes = anime.episodes || anime.totalEpisodes;
-  const rating = anime.rating || anime.score;
-  const genres = Array.isArray(anime.genres) ? anime.genres : [];
-  const status = anime.status || "Ongoing";
-  const malId = anime.malId;
-  const alId = anime.alId || anime.id;
-  const duration = anime.duration;
-  const nativeTitle = anime.title?.native || "";
-  const color = anime.color || "var(--primary)";
+  const media = toMediaSummary(anime);
+  const title = media.title;
+  const romajiTitle = media.romaji || "";
+  const description = media.description;
+  const image = media.image;
+  const type = media.format;
+  const releaseDate = media.year;
+  const popularity = media.popularity;
+  const episodes = media.currentEpisode ?? media.episodes;
+  const totalEpisodes = media.episodes;
+  const rating = media.rating;
+  const genres = media.genres;
+  const status = media.status || "Ongoing";
+  const malId = media.malId;
+  const alId = media.anilistId;
+  const duration = media.duration;
+  const nativeTitle = media.native || "";
+  const color = media.color;
 
   // CSS color variables from globals.css
   const cardBg = "bg-card";
@@ -44,7 +41,6 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
   const cardRadius = "rounded-xl";
   const pillBg = "bg-muted";
   const pillText = "text-muted-foreground";
-  const genrePillBg = `bg-[${color}]`;
   const genrePillText = "text-secondary-foreground";
   const titleText = "text-foreground";
   const subtitleText = "text-amber-600";
@@ -76,7 +72,7 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
               height={1800}
               sizes="(max-width: 640px) 112px, 160px"
               className="h-full w-full object-cover object-center"
-              priority
+              priority={priority}
             />
           )}
         </div>
@@ -126,7 +122,7 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
           </div>
         )}
         <div className={cn("mb-2 line-clamp-2 text-sm leading-[1.3] sm:line-clamp-3", descText)}>
-          {description.replace(/<[^>]+>/g, "")}
+          {description}
         </div>
         {/* Info Pills */}
         <div className="flex flex-wrap gap-2 mb-2 items-center">
@@ -176,10 +172,10 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
                 "font-semibold text-xs"
               )}
             >
-              {" "} EP
+              EP
               <span className="font-bold">{episodes}</span> /{" "}
               <span className="opacity-70">
-                {anime.totalEpisodes || episodes}
+                {totalEpisodes || episodes}
               </span>
             </span>
           )}
@@ -215,7 +211,6 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
               key={genre}
               className={cn(
                 "text-xs px-1 py-0.5 rounded-sm font-semibold",
-                genrePillBg,
                 genrePillText,
               
               )}

@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
-
-const siteUrl = "https://anveshna.devxoshakya.xyz";
+import { siteUrl } from "@/lib/site";
 
 const routes = [
   { url: "/", priority: 1, changeFrequency: "weekly" as const },

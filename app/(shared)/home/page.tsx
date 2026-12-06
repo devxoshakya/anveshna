@@ -1,14 +1,14 @@
 "use client";
 import { useState, useEffect } from "react";
 import styled from "styled-components";
-import { fetchHomeFeed } from "@/hooks/useApi";
+import { fetchHomeFeed, type AnimeSummary } from "@/lib/api";
 import { HomeCarousel } from "@/components/layout/home-slide";
 import CategoryNavigation from "@/components/home/category-nav";
 import WatchHistorySlider from "@/components/home/watch-history-slider";
 import { CardGrid, StyledCardGrid } from "@/components/cards/CardGrid";
 import { SkeletonCard, SkeletonSlide } from "@/components/skeletons/skeletons";
 import { HomeSideBar } from "@/components/home/HomeCardList";
-import { getNextSeason } from "@/hooks/useTime";
+import { currentSeason, nextSeason } from "@/lib/calendar";
 import PaginationComponent from "@/components/home/pagination-component";
 
 // Define the interface for an episode and anime for better type safety
@@ -286,8 +286,11 @@ const HomePage = () => {
     localStorage.setItem("home tab", tabData);
   }, [activeTab]);
 
-  const filterAndTrimAnime = (animeList: Anime[], limit = itemsCount): Anime[] =>
-    animeList.slice(0, limit);
+  // API ids are numeric; the card components render them as strings.
+  const filterAndTrimAnime = (
+    animeList: AnimeSummary[],
+    limit = itemsCount
+  ): Anime[] => animeList.slice(0, limit) as unknown as Anime[];
 
   const renderCardGrid = (
     animeData: Anime[],
@@ -311,7 +314,7 @@ const HomePage = () => {
     </Section>
   );
 
-  const SEASON = getNextSeason();
+  const SEASON = nextSeason(currentSeason(new Date()));
 
   return (
     <SimpleLayout>

@@ -1,7 +1,7 @@
 import styled from "styled-components";
 import { FaGithub } from "react-icons/fa";
 import Link from "next/link";
-import { year } from "@/hooks/useTime";
+import { currentYear } from "@/lib/calendar";
 
 const PageWrapper = styled.div`
     padding-top: 1rem;
@@ -163,7 +163,7 @@ export function Footer() {
                 </FooterBaseContainer>
                 <FooterBaseContainer aria-label="Sub Footer" $isSub={true}>
                     <Text as="p" $isSub={true}>
-                        &copy; {year}{" "}
+                        &copy; {currentYear(new Date())}{" "}
                         <a
                             href="https://github.com/devxoshakya/anveshna"
                             target="_blank"

@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowRight, ArrowUp, CornerDownLeft, Layers3, Star, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toMediaSummary } from "@/lib/media";
 
 export interface SearchPreviewResult {
   id: string | number;
@@ -30,15 +31,6 @@ interface SearchPreviewProps {
   onViewAll: () => void;
   className?: string;
 }
-
-const titleOf = (result: SearchPreviewResult) =>
-  result.title?.english ||
-  result.title?.romaji ||
-  result.title?.userPreferred ||
-  "Untitled";
-
-const yearOf = (result: SearchPreviewResult) =>
-  result.year || result.releaseDate?.slice(0, 4);
 
 export function SearchPreview({
   results,
@@ -78,9 +70,10 @@ export function SearchPreview({
           </p>
         ) : (
           results.map((result, index) => {
-            const title = titleOf(result);
-            const year = yearOf(result);
-            const episodeCount = result.totalEpisodes || result.episodes;
+            const media = toMediaSummary(result);
+            const title = media.title;
+            const year = media.year;
+            const episodeCount = media.episodes;
             const isSelected = index === selectedIndex;
 
             return (
@@ -101,9 +94,9 @@ export function SearchPreview({
                 )}
               >
                 <span className="h-14 w-10 shrink-0 overflow-hidden rounded bg-muted">
-                  {result.image ? (
+                  {media.image ? (
                     <img
-                      src={result.image}
+                      src={media.image}
                       alt=""
                       loading="lazy"
                       className="h-full w-full object-cover"
@@ -117,9 +110,9 @@ export function SearchPreview({
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground sm:text-xs">
                     {year ? <span>{year}</span> : null}
-                    {result.type ? (
+                    {media.format ? (
                       <span className="rounded border border-border/70 px-1.5 py-0.5">
-                        {result.format || result.type}
+                        {media.format}
                       </span>
                     ) : null}
                     {episodeCount ? (

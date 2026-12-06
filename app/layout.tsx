@@ -7,6 +7,7 @@ import { Inter } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { GlobalLoader } from "@/components/shared/GlobalLoader";
 import StyledComponentsRegistry from "@/lib/registry";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -33,7 +34,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-    metadataBase: new URL("https://anveshna.devxoshakya.xyz"),
+    metadataBase: new URL(siteUrl),
     title: {
         default: "Anveshna | Watch Anime Online",
         template: "%s | Anveshna",
@@ -50,9 +51,6 @@ export const metadata: Metadata = {
         "hls anime chat",
         "ai recommendation of anime",
     ],
-    alternates: {
-        canonical: "/",
-    },
     robots: {
         index: true,
         follow: true,

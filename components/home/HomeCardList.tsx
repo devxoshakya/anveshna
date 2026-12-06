@@ -5,7 +5,7 @@ import { TbCards } from "react-icons/tb";
 import { FaStar, FaCalendarAlt } from "react-icons/fa";
 import { StatusIndicator } from "@/components/shared/StatusIndicator";
 import { MdKeyboardArrowRight } from "react-icons/md";
-import { getMediaHref } from "@/lib/utils";
+import { toMediaSummary } from "@/lib/media";
 
 // Outer container with 1px border
 const SidebarStyled = styled.div`
@@ -196,78 +196,61 @@ export const HomeSideBar: React.FC<{
         <h2 className="text-lg font-bold">{title}</h2>
       </div>
       {displayedAnime.map((anime: AnimeData, index) => {
-        const href = getMediaHref(anime);
-        const isExternal = href.startsWith("http");
+        const media = toMediaSummary(anime);
+        if (!media.href) return null;
+        const href = media.href;
+        const isExternal = media.external;
 
         return (
         <Link
           href={href}
-          key={anime.id}
+          key={media.id ?? index}
           target={isExternal ? "_blank" : undefined}
           rel={isExternal ? "noopener noreferrer" : undefined}
           style={{ textDecoration: "none", color: "inherit" }}
-          title={`${
-            anime.title.userPreferred ||
-            anime.title.english ||
-            anime.title.romaji
-          }`}
-          aria-label={`${
-            isExternal ? "Open" : "Watch"
-          } ${
-            anime.title.userPreferred ||
-            anime.title.english ||
-            anime.title.romaji
-          }`}
+          title={media.title}
+          aria-label={`${isExternal ? "Open" : "Watch"} ${media.title}`}
         >
-          <AnimeCard $color={anime.color!} style={{ animationDelay: `${index * 0.1}s` }}>
+          <AnimeCard $color={media.color} style={{ animationDelay: `${index * 0.1}s` }}>
             {/* Background image with cover art */}
-            <BackgroundImage $bgImage={anime.coverImage || anime.image || ""} />
+            <BackgroundImage $bgImage={media.banner || ""} />
 
             {/* Main poster image */}
             <AnimeImageStyled
-              src={anime.image || ""}
-              alt={
-                anime.title.userPreferred ||
-                anime.title.english ||
-                anime.title.romaji ||
-                ""
-              }
+              src={media.image || ""}
+              alt={media.title}
             />
 
             <InfoStyled>
               <TitleContainer>
-                <StatusIndicator status={anime.status || ""} />
-                <Title>
-                  {anime.title.english || anime.title.romaji || "Unknown Title"}
-                </Title>
+                <StatusIndicator status={media.status || ""} />
+                <Title>{media.title}</Title>
               </TitleContainer>
 
               <Details>
-                {(anime.format || anime.type) && (
+                {media.format && (
                   <span className="flex items-center whitespace-nowrap">
-                    {anime.format || anime.type}
+                    {media.format}
                   </span>
                 )}
 
-                {(anime.year || anime.releaseDate) && (
+                {media.year && (
                   <span className="flex items-center whitespace-nowrap">
-                    <FaCalendarAlt /> {anime.year || anime.releaseDate?.slice(0, 4)}
+                    <FaCalendarAlt /> {media.year}
                   </span>
                 )}
 
-                {anime.currentEpisode !== null &&
-                  anime.currentEpisode !== undefined &&
-                  anime.totalEpisodes !== null &&
-                  anime.totalEpisodes !== undefined &&
-                  anime.totalEpisodes !== 0 && (
+                {media.currentEpisode !== undefined &&
+                  media.episodes !== undefined &&
+                  media.episodes !== 0 && (
                     <span className="flex items-center whitespace-nowrap">
-                      <TbCards /> {anime.currentEpisode}/{anime.totalEpisodes}
+                      <TbCards /> {media.currentEpisode}/{media.episodes}
                     </span>
                   )}
 
-                {anime.rating && (
+                {media.rating && (
                   <span className="flex items-center whitespace-nowrap">
-                    <FaStar /> {anime.rating}
+                    <FaStar /> {media.rating}
                   </span>
                 )}
               </Details>

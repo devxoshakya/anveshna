@@ -77,7 +77,11 @@ export const CardGrid: React.FC<CardGridProps> = ({
   return (
     <StyledCardGrid>
       {animeData.map((anime, index) => (
-        <CardItem key={`${anime.id}-${index}`} anime={anime} />
+        <CardItem
+          key={anime.id ?? index}
+          anime={anime}
+          priority={index < 4}
+        />
       ))}
     </StyledCardGrid>
   );

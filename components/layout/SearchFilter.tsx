@@ -410,7 +410,7 @@ export const SearchFilters: React.FC<{
           />
           <FilterSelect
             label='Year'
-            options={yearOptions}
+            options={yearOptions()}
             onChange={handleChange(setSelectedYear)}
             value={selectedYear}
           />

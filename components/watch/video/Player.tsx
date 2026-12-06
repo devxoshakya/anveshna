@@ -21,8 +21,19 @@ import {
     fetchAnimeStreams,
     type AnimeStreamSource,
     type AnimeStreamSubtitle,
-} from "@/hooks/useApi";
+} from "@/lib/api";
+import {
+    readPlaybackTimes,
+    savePlaybackTime,
+} from "@/lib/watch-history";
+import {
+    isThumbnailTrack,
+    mergeStreamResults,
+    resolveSourceSubtitles,
+    resolveSourceUrl,
+} from "@/lib/player/sources";
 import { NextEpisodeButton } from "./NextEpisodeButton";
+import { PlayerMenu } from "./PlayerMenu";
 import {
     generateSkipTimesVtt,
     toSkipTimes,
@@ -35,50 +46,16 @@ import {
 } from "@vidstack/react/player/layouts/default";
 import {
     TbCamera,
-    TbPlayerTrackPrev,
-    TbPlayerTrackNext,
     TbRewindBackward10,
     TbRewindForward10,
 } from "react-icons/tb";
 import {
     FaBackwardFast,
-    FaCheck,
     FaForwardFast,
     FaPause,
     FaPlay,
 } from "react-icons/fa6";
-import { RiCheckboxBlankFill } from "react-icons/ri";
 import { CustomLoader } from "./Loader";
-
-const Button = styled.button<{ $autoskip?: boolean }>`
-    padding: 0.25rem;
-    font-size: 0.8rem;
-    border: none;
-    margin-right: 0.25rem;
-    border-radius: var(--global-border-radius);
-    cursor: pointer;
-    background-color: var(--global-div);
-    color: var(--global-text);
-    svg {
-        margin-bottom: -0.1rem;
-        color: grey;
-    }
-    @media (max-width: 500px) {
-        font-size: 0.7rem;
-    }
-
-    &.active {
-        background-color: var(--primary-accent);
-    }
-    ${({ $autoskip }) =>
-        $autoskip &&
-        `
-    color: #d69e00; 
-    svg {
-      color: #d69e00; 
-    }
-  `}
-`;
 
 const PLAYER_KEY_SHORTCUTS: MediaKeyShortcuts = {
     ...MEDIA_KEY_SHORTCUTS,
@@ -88,21 +65,6 @@ const PLAYER_KEY_SHORTCUTS: MediaKeyShortcuts = {
     seekForward: "ArrowRight",
 };
 
-function isThumbnailTrack(track: AnimeStreamSubtitle) {
-    const url = String(track?.proxyUrl || track?.url || "").toLowerCase();
-    const kind = String((track as { kind?: string })?.kind || "").toLowerCase();
-    const label = String(track?.label || track?.lang || "").toLowerCase();
-    return (
-        kind === "thumbnails" ||
-        label === "thumbnails" ||
-        url.includes("thumbnails") ||
-        url.includes("/preview/") ||
-        url.includes("%2fpreview%2f")
-    );
-}
-
-// The thumbnail VTT uses paths relative to the original file, so point each
-// sprite at the API's binary proxy before handing the VTT to Vidstack.
 function rewriteThumbnailVtt(vtt: string, proxyUrl: string) {
     const proxy = new URL(proxyUrl);
     const proxied = proxy.searchParams.has("url");
@@ -412,6 +374,7 @@ export function Player({
     const [showNextButton, setShowNextButton] = useState<boolean>(false);
     const showNextButtonRef = useRef(false);
     const nextNavigationRef = useRef(false);
+    const lastPlaybackWriteRef = useRef(0);
     const [playerFeedback, setPlayerFeedback] = useState<{
         variant: PlayerFeedbackVariant;
         seconds?: number;
@@ -442,41 +405,8 @@ export function Player({
         [],
     );
 
-    const resolveMediaUrl = (value: any) =>
-        typeof value === "string" ? value : value?.url || value?.file || "";
-
-    const resolveSourceUrl = (source: AnimeStreamSource) =>
-        source?.hlsProxyUrl ||
-        source?.m3u8 ||
-        resolveMediaUrl(source?.mp4ProxyUrl) ||
-        resolveMediaUrl(source?.mp4) ||
-        "";
-
-    const resolveSourceSubtitles = (source: AnimeStreamSource) =>
-        (source?.subtitles || [])
-            .filter((track: AnimeStreamSubtitle) => {
-                const url = track?.proxyUrl || track?.url || "";
-                if (!url) return false;
-
-                // Megaplay exposes preview thumbnails as a VTT entry; it is not a subtitle.
-                return !isThumbnailTrack(track);
-            })
-            .map((track: AnimeStreamSubtitle) => ({
-                ...track,
-                file: track.proxyUrl || track.url,
-                url: track.proxyUrl || track.url,
-                label: track.label || track.lang,
-            }));
-
     useEffect(() => {
-        try {
-            const savedTimes = JSON.parse(
-                localStorage.getItem("all_episode_times") || "{}",
-            );
-            setCurrentTime(savedTimes?.[episodeId]?.currentTime || 0);
-        } catch {
-            setCurrentTime(0);
-        }
+        setCurrentTime(readPlaybackTimes()[episodeId]?.currentTime || 0);
 
         // Reset the player state for the new episode
         setShowNextButton(false);
@@ -659,14 +589,10 @@ export function Player({
                 currentTime,
                 playbackPercentage,
             };
-            const allPlaybackInfo = JSON.parse(
-                localStorage.getItem("all_episode_times") || "{}",
-            );
-            allPlaybackInfo[episodeId] = playbackInfo;
-            localStorage.setItem(
-                "all_episode_times",
-                JSON.stringify(allPlaybackInfo),
-            );
+            if (Date.now() - lastPlaybackWriteRef.current > 5000) {
+                lastPlaybackWriteRef.current = Date.now();
+                savePlaybackTime(episodeId, playbackInfo);
+            }
 
             if (autoSkip && skipTimes.length) {
                 const skipInterval = skipTimes.find(
@@ -748,26 +674,8 @@ export function Player({
                 }),
             ]);
 
-            const playable: AnimeStreamSource[] = [];
-            let intro: { start: number; end: number } | undefined;
-            let outro: { start: number; end: number } | undefined;
-
-            for (const result of results) {
-                if (result.status !== "fulfilled") continue;
-
-                const data = result.value;
-                const list = Array.isArray(data?.sources) ? data.sources : [];
-                for (const source of list) {
-                    if (resolveSourceUrl(source)) playable.push(source);
-                }
-
-                if (!intro && (data?.skip?.intro || data?.intro)) {
-                    intro = data.skip?.intro || data.intro;
-                }
-                if (!outro && (data?.skip?.outro || data?.outro)) {
-                    outro = data.skip?.outro || data.outro;
-                }
-            }
+            const { sources: playable, intro, outro } =
+                mergeStreamResults(results);
 
             if (!playable.length) {
                 onFallbackToIframe?.();
@@ -931,45 +839,16 @@ export function Player({
                 </MediaPlayer>
             </div>
 
-            <div
-                id="player-menu"
-                className="flex items-center md:gap-2 px-1 md:px-2 overflow-x-auto rounded bg-accent no-scrollbar"
-            >
-                <Button onClick={toggleAutoPlay} className="flex gap-1">
-                    {autoPlay ? (
-                        <FaCheck className="mt-0.5" />
-                    ) : (
-                        <RiCheckboxBlankFill className="mt-0.5" />
-                    )}{" "}
-                    Autoplay
-                </Button>
-                <Button
-                    $autoskip
-                    onClick={toggleAutoSkip}
-                    className="flex gap-1"
-                >
-                    {autoSkip ? (
-                        <FaCheck className="mt-[2px]" />
-                    ) : (
-                        <RiCheckboxBlankFill className="mt-[2px]" />
-                    )}{" "}
-                    Auto Skip
-                </Button>
-                <Button className="flex gap-1" onClick={onPrevEpisode}>
-                    <TbPlayerTrackPrev className="mt-[2px]" /> Prev
-                </Button>
-                <Button onClick={handlePlayNext} className="flex gap-1">
-                    <TbPlayerTrackNext className="mt-[2px]" /> Next
-                </Button>
-                <Button onClick={toggleAutoNext} className="flex gap-1">
-                    {autoNext ? (
-                        <FaCheck className="mt-[2px]" />
-                    ) : (
-                        <RiCheckboxBlankFill className="mt-[2px]" />
-                    )}{" "}
-                    Auto Next
-                </Button>
-            </div>
+            <PlayerMenu
+                autoPlay={autoPlay}
+                autoSkip={autoSkip}
+                autoNext={autoNext}
+                onToggleAutoPlay={toggleAutoPlay}
+                onToggleAutoSkip={toggleAutoSkip}
+                onToggleAutoNext={toggleAutoNext}
+                onPrevEpisode={onPrevEpisode}
+                onNextEpisode={handlePlayNext}
+            />
         </>
     );
 }

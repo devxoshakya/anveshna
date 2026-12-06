@@ -6,6 +6,7 @@ import { CardGrid } from "@/components/cards/CardGrid";
 import { Seasons } from "@/components/watch/Seasons";
 import type { AnimeIdentificationResult } from "@/hooks/useAi";
 import { cn } from "@/lib/utils";
+import { toMediaSummary } from "@/lib/media";
 import { FaStar, FaCalendarAlt, FaTv } from "react-icons/fa";
 import { BiSolidCategoryAlt } from "react-icons/bi";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -128,34 +129,26 @@ export const SearchResultCard = ({ result }: SearchResultCardProps) => {
         };
     }, [showTrailer]);
 
-    // Transform media data to match CardItem expected format
-    // Handle case where media might not exist or have different structure
-    const cardItemData = {
-        id: media?.id || result.id || Math.random(),
+    // Normalize both the media record and the AI result into one shape.
+    const cardItemData = toMediaSummary({
+        ...media,
+        id: media?.id ?? result.id,
         title: {
-            romaji: media?.title?.romaji || animeInfo.anime,
-            english: media?.title?.english || animeInfo.anime,
-            native: media?.title?.native || null,
-            userPreferred: media?.title?.userPreferred || animeInfo.anime,
+            ...media?.title,
+            english: media?.title?.english ?? animeInfo.anime,
+            romaji: media?.title?.romaji ?? animeInfo.anime,
+            userPreferred:
+                media?.title?.userPreferred ?? animeInfo.anime,
         },
         image:
             media?.image ||
             media?.coverImage?.large ||
             media?.coverImage?.medium ||
             media?.coverImage?.extraLarge,
-        cover: media?.cover || media?.bannerImage || media?.image,
-        color: media?.color || "#8B5CF6",
-        status: media?.status || "FINISHED",
-        releaseDate:
-            media?.releaseDate ||
-            media?.seasonYear?.toString() ||
-            media?.startDate?.year?.toString(),
         totalEpisodes:
             animeInfo.episodes || media?.episodes || media?.totalEpisodes,
         episodes: animeInfo.episodes || media?.episodes,
-        rating: media?.rating || media?.averageScore,
-        type: media?.type || "TV",
-    };
+    });
 
     // Confidence color mapping
     const confidenceColor =
@@ -174,7 +167,7 @@ export const SearchResultCard = ({ result }: SearchResultCardProps) => {
                     <div className="h-36 md:h-64 w-full rounded-xl overflow-hidden shadow-lg">
                         {!imageError && cardItemData.image ? (
                             <img
-                                src={cardItemData.cover}
+                                src={cardItemData.banner || cardItemData.image}
                                 alt={animeInfo.anime}
                                 className="w-full h-full object-cover"
                                 onError={() => setImageError(true)}

@@ -7,104 +7,54 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppSelect } from "@/components/ui/app-select";
-
-// Local storage keys
-const LOCAL_STORAGE_KEYS = {
-  WATCH_HISTORY: "watch-history",
-  ALL_EPISODE_TIMES: "all_episode_times",
-};
-
-interface WatchHistoryItem {
-  episodeNumber: number;
-  episodeId: string;
-  timestamp: number;
-  animeTitle?: string;
-  animeImage?: string;
-  episodeImage?: string;
-  cover?: string;
-}
-
-interface EpisodePlaybackInfo {
-  currentTime: number;
-  playbackPercentage: number;
-}
-
-interface ExtendedWatchHistoryItem extends WatchHistoryItem {
-  animeId: string;
-  playbackInfo: EpisodePlaybackInfo;
-}
+import {
+  clearWatchHistory,
+  readWatchHistoryEntries,
+  removeWatchHistoryItem,
+  type WatchHistoryEntry,
+} from "@/lib/watch-history";
 
 export default function HistoryPage() {
-  const [watchHistoryData, setWatchHistoryData] = useState<string | null>(null);
+  const [historyEntries, setHistoryEntries] = useState<WatchHistoryEntry[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterMode, setFilterMode] = useState("continue");
   const [sortBy, setSortBy] = useState<"recent" | "title">("recent");
 
   // Initialize data on client side
   useEffect(() => {
-    setWatchHistoryData(localStorage.getItem(LOCAL_STORAGE_KEYS.WATCH_HISTORY));
+    setHistoryEntries(readWatchHistoryEntries());
   }, []);
 
   // Process watch history data
   const watchHistoryItems = useMemo(() => {
-    if (!watchHistoryData) return [];
+    let items = [...historyEntries];
 
-    try {
-      const historyData: Record<string, WatchHistoryItem> =
-        JSON.parse(watchHistoryData);
-      const episodePlaybackData: Record<string, EpisodePlaybackInfo> =
-        JSON.parse(
-          localStorage.getItem(LOCAL_STORAGE_KEYS.ALL_EPISODE_TIMES) || "{}"
-        );
-
-      // Convert to array and add additional data
-      let items = Object.entries(historyData).map(([animeId, item]) => ({
-        animeId,
-        ...item,
-        playbackInfo: episodePlaybackData[item.episodeId] || {
-          currentTime: 0,
-          playbackPercentage: 0,
-        },
-      }));
-
-      // Filter by search query
-      if (searchQuery) {
-        items = items.filter((item) =>
-          item.animeTitle?.toLowerCase().includes(searchQuery.toLowerCase())
-        );
-      }
-
-      // Sort items
-      switch (sortBy) {
-        case "recent":
-          items.sort((a, b) => b.timestamp - a.timestamp);
-          break;
-        case "title":
-          items.sort((a, b) =>
-            (a.animeTitle || "").localeCompare(b.animeTitle || "")
-          );
-          break;
-      }
-
-      return items;
-    } catch (error) {
-      // Silent error handling
-      return [];
+    // Filter by search query
+    if (searchQuery) {
+      items = items.filter((item) =>
+        item.animeTitle?.toLowerCase().includes(searchQuery.toLowerCase())
+      );
     }
-  }, [watchHistoryData, searchQuery, sortBy]);
+
+    // Sort items
+    switch (sortBy) {
+      case "recent":
+        items.sort((a, b) => b.timestamp - a.timestamp);
+        break;
+      case "title":
+        items.sort((a, b) =>
+          (a.animeTitle || "").localeCompare(b.animeTitle || "")
+        );
+        break;
+    }
+
+    return items;
+  }, [historyEntries, searchQuery, sortBy]);
 
   // Handle removing single item from watch history
   const handleRemoveItem = (animeId: string) => {
-    try {
-      const currentHistory = JSON.parse(watchHistoryData || "{}");
-      delete currentHistory[animeId];
-
-      const newHistoryData = JSON.stringify(currentHistory);
-      localStorage.setItem(LOCAL_STORAGE_KEYS.WATCH_HISTORY, newHistoryData);
-      setWatchHistoryData(newHistoryData);
-    } catch (error) {
-      // Silent error handling
-    }
+    removeWatchHistoryItem(animeId);
+    setHistoryEntries(readWatchHistoryEntries());
   };
 
   // Handle clearing all history
@@ -114,9 +64,8 @@ export default function HistoryPage() {
         "Are you sure you want to clear all watch history? This action cannot be undone."
       )
     ) {
-      localStorage.removeItem(LOCAL_STORAGE_KEYS.WATCH_HISTORY);
-      localStorage.removeItem(LOCAL_STORAGE_KEYS.ALL_EPISODE_TIMES);
-      setWatchHistoryData("{}");
+      clearWatchHistory();
+      setHistoryEntries([]);
     }
   };
 
@@ -130,28 +79,6 @@ export default function HistoryPage() {
   };
 
   // Format timestamp to readable date
-  const formatDate = (timestamp: number): string => {
-    const date = new Date(timestamp);
-    const now = new Date();
-    const diffTime = now.getTime() - date.getTime();
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-    if (diffDays === 0) {
-      return `Today at ${date.toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      })}`;
-    } else if (diffDays === 1) {
-      return `Yesterday at ${date.toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      })}`;
-    } else if (diffDays < 7) {
-      return `${diffDays} days ago`;
-    } else {
-      return date.toLocaleDateString();
-    }
-  };
 
   return (
     <div className="min-h-screen bg-background">

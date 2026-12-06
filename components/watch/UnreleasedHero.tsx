@@ -1,24 +1,12 @@
 import React from 'react';
+import { formatDate } from '@/lib/calendar';
 
 const releaseInfo = (anime: any) => {
   const raw = anime.releaseDate || anime.startDate || '';
   const fullDate = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
 
   if (fullDate) {
-    const date = new Date(
-      Number(fullDate[1]),
-      Number(fullDate[2]) - 1,
-      Number(fullDate[3]),
-    );
-
-    return {
-      label: 'Release Date',
-      value: date.toLocaleDateString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      }),
-    };
+    return { label: 'Release Date', value: formatDate(raw, 'long') };
   }
 
   const year = /^(\d{4})/.exec(raw)?.[1];

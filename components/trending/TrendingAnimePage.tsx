@@ -3,23 +3,25 @@
 import React, { useEffect, useState } from "react";
 import { WindBreakerAnimeCard } from "@/components/cards/TrendingAnimeCard";
 import { AppSelect } from "@/components/ui/app-select";
-import { fetchTrendingFeed } from "@/hooks/useApi";
-import { year as currentYear, getCurrentSeason } from "@/hooks/useTime";
+import { fetchTrendingFeed } from "@/lib/api";
+import { currentSeason, currentYear } from "@/lib/calendar";
 import { ArrowLeft, ArrowRight, Calendar, TrendingUp } from "lucide-react";
 
 export default function TrendingAnimePage() {
   const [animeList, setAnimeList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [season, setSeason] = useState<string>(getCurrentSeason());
-  const [selectedYear, setSelectedYear] = useState<string>(currentYear.toString());
+  const now = new Date();
+  const thisYear = currentYear(now);
+  const [season, setSeason] = useState<string>(currentSeason(now));
+  const [selectedYear, setSelectedYear] = useState<string>(thisYear.toString());
   const [page, setPage] = useState(1);
   const perPage = 21;
 
   const seasons = ["WINTER", "SPRING", "SUMMER", "FALL"];
 
   const years = Array.from(
-    { length: currentYear - 1978 },
-    (_, i) => (currentYear - i).toString()
+    { length: thisYear - 1978 },
+    (_, i) => (thisYear - i).toString()
   );
 
   const fetchSeasonalAnime = async () => {
@@ -101,8 +103,12 @@ export default function TrendingAnimePage() {
           </div>
         ) : animeList.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6 xl:grid-cols-3">
-            {animeList.map((anime) => (
-              <WindBreakerAnimeCard key={anime.id} anime={anime} />
+            {animeList.map((anime, index) => (
+              <WindBreakerAnimeCard
+                key={anime.id}
+                anime={anime}
+                priority={index === 0}
+              />
             ))}
           </div>
         ) : (

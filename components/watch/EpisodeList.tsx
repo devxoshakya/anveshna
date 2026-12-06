@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import { FaPlay, FaThList, FaTh, FaSearch, FaImage, FaClosedCaptioning, FaMicrophone } from 'react-icons/fa';
 import { AppSelect } from '@/components/ui/app-select';
+import { formatDate } from '@/lib/calendar';
 
 interface Props {
   animeId: string | undefined;
@@ -14,20 +15,6 @@ interface Props {
   selectedEpisodeId: string;
   onEpisodeSelect: (id: string) => void;
 }
-
-const formatEpisodeDate = (episode: any) => {
-  const value = episode.aired || episode.createdAt;
-  if (!value) return '';
-
-  const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString('en-US', {
-        month: 'short',
-        day: '2-digit',
-        year: 'numeric',
-      });
-};
 
 function EpisodeTracks({ episode }: { episode: any }) {
   if (!episode.sub && !episode.dub) return null;
@@ -47,7 +34,7 @@ function EpisodeRow({
   episode: any;
   variant: 'list' | 'imageList';
 }) {
-  const date = formatEpisodeDate(episode);
+  const date = formatDate(episode.aired || episode.createdAt, 'short');
 
   if (variant === 'imageList') {
     return (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 
 const featuredLinks = [
   { href: "/home", label: "Explore Home" },
@@ -6,6 +7,17 @@ const featuredLinks = [
   { href: "/search", label: "Search Anime" },
   { href: "/chat", label: "HLS Anime Chat" },
 ];
+
+const title = "Watch Anime";
+const description =
+  "Browse the watch hub on Anveshna to open anime episodes, continue playback, and discover related titles.";
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: "/watch" },
+  openGraph: { title, description, url: "/watch", type: "website" },
+};
 
 export default function WatchHubPage() {
   return (

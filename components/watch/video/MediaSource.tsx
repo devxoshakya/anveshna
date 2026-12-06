@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AppSelect } from '@/components/ui/app-select';
 import { cn } from '@/lib/utils';
+import { formatDate } from '@/lib/calendar';
 
 interface MediaSourceProps {
   serverName: string;
@@ -31,23 +32,6 @@ const SERVERS = [
   { id: 'hls', label: 'Server 1' },
   { id: 'iframe', label: 'Server 2' },
 ];
-
-const formatDate = (value?: string) => {
-  if (!value) return '';
-
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-  const date = match
-    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-    : new Date(value);
-
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString('en-US', {
-        month: 'short',
-        day: '2-digit',
-        year: 'numeric',
-      });
-};
 
 interface SourceSelectProps {
   label: string;
@@ -106,7 +90,7 @@ export const MediaSource: React.FC<MediaSourceProps> = ({
   const heading = isGenericTitle
     ? `Episode ${episodeId || ''}`.trim()
     : `${episodeId ? `${episodeId}. ` : ''}${title}`;
-  const date = formatDate(aired);
+  const date = formatDate(aired, 'short');
 
   const handleShare = async () => {
     try {

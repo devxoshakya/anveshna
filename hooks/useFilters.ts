@@ -1,4 +1,4 @@
-import { year as currentYear } from './useTime';
+import { currentYear } from '@/lib/calendar';
 
 export interface Option {
   value: string;
@@ -35,14 +35,17 @@ export const genreOptions: Option[] = [
   { value: 'Thriller', label: 'Thriller' },
 ];
 
-export const yearOptions: Option[] = [
-  anyOption,
-  { value: String(currentYear + 1), label: String(currentYear + 1) },
-  ...Array.from({ length: currentYear - 1939 }, (_, i) => ({
-    value: String(currentYear - i),
-    label: String(currentYear - i),
-  })),
-];
+export const yearOptions = (now: Date = new Date()): Option[] => {
+  const year = currentYear(now);
+  return [
+    anyOption,
+    { value: String(year + 1), label: String(year + 1) },
+    ...Array.from({ length: year - 1939 }, (_, i) => ({
+      value: String(year - i),
+      label: String(year - i),
+    })),
+  ];
+};
 
 export const seasonOptions: Option[] = [
   anyOption,

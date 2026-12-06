@@ -8,6 +8,11 @@ import { FreeMode, Autoplay, Keyboard } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/free-mode";
 import { cn } from "@/lib/utils";
+import {
+  readWatchHistoryEntries,
+  removeWatchHistoryItem,
+  type WatchHistoryEntry,
+} from "@/lib/watch-history";
 
 // Helper function to calculate progress percentage
 const calculateProgress = (current: string, total: string): number => {
@@ -39,35 +44,16 @@ const calculateSlidesPerView = (windowWidth: number): number => {
   return 2;
 };
 
-// Local storage keys
-const LOCAL_STORAGE_KEYS = {
-  WATCH_HISTORY: 'watch-history',
-  ALL_EPISODE_TIMES: 'all_episode_times'
-};
-
-interface WatchHistoryItem {
-  episodeNumber: number;
-  episodeId: string;
-  timestamp: number;
-  animeTitle?: string;
-  animeImage?: string;
-  episodeImage?: string;
-  cover?: string;
-}
-
-interface EpisodePlaybackInfo {
-  currentTime: number;
-  playbackPercentage: number;
-}
-
 export default function WatchHistorySlider() {
-  const [watchHistoryData, setWatchHistoryData] = useState<string | null>(null);
+  const [watchHistoryItems, setWatchHistoryItems] = useState<
+    WatchHistoryEntry[]
+  >([]);
   const [windowWidth, setWindowWidth] = useState<number>(0);
 
-  // Initialize window width on client side
+  // Initialize window width and history on client side
   useEffect(() => {
     setWindowWidth(window.innerWidth);
-    setWatchHistoryData(localStorage.getItem(LOCAL_STORAGE_KEYS.WATCH_HISTORY));
+    setWatchHistoryItems(readWatchHistoryEntries());
   }, []);
 
   // Handle window resize
@@ -85,44 +71,10 @@ export default function WatchHistorySlider() {
     };
   }, []);
 
-  // Process watch history data
-  const watchHistoryItems = useMemo(() => {
-    if (!watchHistoryData) return [];
-    
-    try {
-      const historyData: Record<string, WatchHistoryItem> = JSON.parse(watchHistoryData);
-      const episodePlaybackData: Record<string, EpisodePlaybackInfo> = JSON.parse(
-        localStorage.getItem(LOCAL_STORAGE_KEYS.ALL_EPISODE_TIMES) || '{}'
-      );
-
-      // Convert to array and sort by timestamp (most recent first)
-      const sortedHistory = Object.entries(historyData)
-        .map(([animeId, item]) => ({
-          animeId,
-          ...item,
-          playbackInfo: episodePlaybackData[item.episodeId] || { currentTime: 0, playbackPercentage: 0 }
-        }))
-        .sort((a, b) => b.timestamp - a.timestamp);
-
-      return sortedHistory;
-    } catch (error) {
-      // Silent error handling for invalid JSON
-      return [];
-    }
-  }, [watchHistoryData]);
-
   // Handle removing item from watch history
   const handleRemoveItem = (animeId: string) => {
-    try {
-      const currentHistory = JSON.parse(watchHistoryData || '{}');
-      delete currentHistory[animeId];
-      
-      const newHistoryData = JSON.stringify(currentHistory);
-      localStorage.setItem(LOCAL_STORAGE_KEYS.WATCH_HISTORY, newHistoryData);
-      setWatchHistoryData(newHistoryData);
-    } catch (error) {
-      // Silent error handling
-    }
+    removeWatchHistoryItem(animeId);
+    setWatchHistoryItems(readWatchHistoryEntries());
   };
 
   // Convert seconds to MM:SS format
@@ -150,7 +102,7 @@ export default function WatchHistorySlider() {
   );
 
   // Don't render component if no watch history
-  if (!watchHistoryData || watchHistoryItems.length === 0) {
+  if (watchHistoryItems.length === 0) {
     return null;
   }
 

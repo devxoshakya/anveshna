@@ -3,6 +3,7 @@ import { ListVideo, X } from 'lucide-react';
 import { SiMyanimelist, SiAnilist } from 'react-icons/si';
 import { Seasons } from './Seasons';
 import { cn } from '@/lib/utils';
+import { formatDate } from '@/lib/calendar';
 
 const removeHtmlTags = (description?: string | null) =>
   (description || '')
@@ -10,23 +11,6 @@ const removeHtmlTags = (description?: string | null) =>
     .replace(/\s*\(Source:[^)]*\)/gi, '')
     .replace(/\s+/g, ' ')
     .trim();
-
-const formatDate = (value?: string | null) => {
-  if (!value) return '—';
-
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-  const date = match
-    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-    : new Date(value);
-
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      });
-};
 
 const capitalize = (value?: string | null) =>
   value ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase() : '';
@@ -168,8 +152,8 @@ export const WatchAnimeData: React.FC<{ animeData: any }> = ({
   ];
 
   const rightMeta: MetaItem[] = [
-    { label: 'Start Date', value: formatDate(animeData.startDate) },
-    { label: 'End Date', value: formatDate(animeData.endDate) },
+    { label: 'Start Date', value: formatDate(animeData.startDate, 'long') || '—' },
+    { label: 'End Date', value: formatDate(animeData.endDate, 'long') || '—' },
     { label: 'Country', value: animeData.countryOfOrigin || 'Unknown' },
     { label: 'Adult', value: animeData.isAdult ? 'Yes' : 'No' },
     { label: 'Studios', value: studioLabel(animeData.studios) },

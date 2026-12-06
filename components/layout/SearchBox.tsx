@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Search, Shuffle, X } from "lucide-react";
-import { fetchSearchFeed, fetchTrendingFeed } from "@/hooks/useApi";
+import { fetchSearchFeed, fetchTrendingFeed } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { SearchPreview, type SearchPreviewResult } from "./SearchPreview";
 
@@ -86,7 +86,7 @@ export function SearchBox({
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
     setResults([]);
     setSelectedIndex(null);
@@ -98,19 +98,20 @@ export function SearchBox({
           q: value,
           page: 1,
           perPage: RESULTS_LIMIT,
+          signal: controller.signal,
         });
-        if (!cancelled) {
+        if (!controller.signal.aborted) {
           setResults(Array.isArray(response?.data) ? response.data : []);
         }
       } catch {
-        if (!cancelled) setResults([]);
+        if (!controller.signal.aborted) setResults([]);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }, DEBOUNCE_MS);
 
     return () => {
-      cancelled = true;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [query]);

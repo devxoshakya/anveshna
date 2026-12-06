@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { CardGrid, StyledCardGrid } from "@/components/cards/CardGrid";
 import { SkeletonCard } from "@/components/skeletons/skeletons";
-import { fetchSearchFeed } from "@/hooks/useApi";
+import { fetchSearchFeed } from "@/lib/api";
 import { sortOptions } from "@/hooks/useFilters";
 
 const Container = styled.div`
@@ -76,6 +76,11 @@ const Search = () => {
   const [hasNextPage, setHasNextPage] = useState<boolean>(false);
   const [page, setPage] = useState<number>(1);
   const delayTimeout = useRef<NodeJS.Timeout | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => requestRef.current?.abort();
+  }, []);
 
   // ...existing code...
 
@@ -133,6 +138,10 @@ const Search = () => {
   const initiateFetchAdvancedSearch = useCallback(async () => {
     // Don't fetch if we're already fetching more data
     if (isFetchingMore && page > 1) return;
+
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
     
     // Set the appropriate loading state
     if (page === 1) {
@@ -156,7 +165,10 @@ const Search = () => {
         format: selectedFormat.value,
         status: selectedStatus.value,
         sort: selectedSort.value,
+        signal: controller.signal,
       });
+
+      if (controller.signal.aborted) return;
       
       // Only append new data if this is a subsequent page load
       if (page === 1) {
@@ -170,8 +182,10 @@ const Search = () => {
     } catch (err) {
       // Silent error handling
     } finally {
-      setIsLoading(false);
-      setIsFetchingMore(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+        setIsFetchingMore(false);
+      }
     }
   }, [
     page,
