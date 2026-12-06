@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AppSelect } from "@/components/ui/app-select";
 
 // Local storage keys
 const LOCAL_STORAGE_KEYS = {
@@ -36,6 +37,7 @@ interface ExtendedWatchHistoryItem extends WatchHistoryItem {
 export default function HistoryPage() {
   const [watchHistoryData, setWatchHistoryData] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [filterMode, setFilterMode] = useState("continue");
   const [sortBy, setSortBy] = useState<"recent" | "title">("recent");
 
   // Initialize data on client side
@@ -169,21 +171,23 @@ export default function HistoryPage() {
         <div className="flex flex-col md:flex-row gap-4 mb-6">
           {/* Dropdown filters */}
           <div className="flex flex-wrap gap-3">
-            <select
-              defaultValue="continue"
-              className="h-10 rounded-md border bg-background px-4 text-sm min-w-[150px]"
-            >
-              <option value="continue">Continue Watching</option>
-            </select>
-            
-            <select
+            <AppSelect
+              ariaLabel="History filter"
+              className="w-48"
+              onChange={setFilterMode}
+              options={[{ value: "continue", label: "Continue Watching" }]}
+              value={filterMode}
+            />
+            <AppSelect
+              ariaLabel="Sort watch history"
+              className="w-36"
+              onChange={(value) => setSortBy(value as "recent" | "title")}
+              options={[
+                { value: "recent", label: "Last Watched" },
+                { value: "title", label: "Title A-Z" },
+              ]}
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as "recent" | "title")}
-              className="h-10 rounded-md border bg-background px-4 text-sm min-w-[120px]"
-            >
-              <option value="recent">Last Watched</option>
-              <option value="title">Title A-Z</option>
-            </select>
+            />
           </div>
 
           {/* Search */}

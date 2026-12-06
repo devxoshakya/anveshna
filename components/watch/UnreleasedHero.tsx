@@ -41,7 +41,7 @@ export const UnreleasedHero: React.FC<{ anime: any }> = ({ anime }) => {
       <span className="text-[11px] font-extrabold uppercase tracking-[0.3em] text-muted-foreground">
         {release.label}
       </span>
-      <strong className="mt-2 text-6xl font-black leading-none tracking-tight sm:text-7xl md:text-8xl">
+      <strong className="mt-2 max-w-full break-words text-balance text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl">
         {release.value}
       </strong>
       <div className="mt-5 flex flex-wrap justify-center gap-2">

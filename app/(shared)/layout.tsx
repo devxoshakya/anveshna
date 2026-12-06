@@ -19,7 +19,7 @@ export default function RootLayout({
       <AppSidebar />
       <main className="flex-1 md:ml-17.5 md:p-4 pt-4 overflow-auto hide-scrollbar">{children}</main>
       {!isChat && (
-        <div className="md:ml-17.5 mb-16 md:mb-0">
+        <div className="md:ml-17.5 mb-16 mt-2 md:mb-0 md:mt-0">
           <Footer />
         </div>
       )}

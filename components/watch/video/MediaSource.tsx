@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   CalendarDays,
   Captions,
-  ChevronDown,
   Download,
   Headphones,
   Mic,
@@ -10,6 +9,7 @@ import {
   Share2,
   Users,
 } from 'lucide-react';
+import { AppSelect } from '@/components/ui/app-select';
 import { cn } from '@/lib/utils';
 
 interface MediaSourceProps {
@@ -67,34 +67,21 @@ function SourceSelect({
   className,
 }: SourceSelectProps) {
   return (
-    <label className={cn('block min-w-0 flex-1 sm:w-28 sm:flex-none', className)}>
-      <span className="mb-1 flex items-center justify-end gap-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-muted-foreground">
+    <div className={cn('block min-w-0 flex-1 sm:w-28 sm:flex-none', className)}>
+      <span className="mb-1 flex items-center justify-start gap-1.5 pl-[9px] text-[10px] font-extrabold uppercase tracking-[0.12em] text-muted-foreground">
         {icon}
         {label}
       </span>
-      <span className="relative block">
-        <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground">
-          {icon}
-        </span>
-        <select
-          value={value}
-          aria-label={label}
-          onChange={(event) => onChange(event.target.value)}
-          className="h-9 w-full appearance-none rounded-md border bg-background/60 pl-8 pr-7 text-xs font-bold outline-none transition-colors hover:bg-accent focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
-        >
-          {options.map((option) => (
-            <option
-              key={option.value}
-              value={option.value}
-              disabled={option.disabled}
-            >
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-      </span>
-    </label>
+      <AppSelect
+        ariaLabel={label}
+        className="w-full"
+        compact
+        leadingIcon={icon}
+        onChange={onChange}
+        options={options}
+        value={value}
+      />
+    </div>
   );
 }
 

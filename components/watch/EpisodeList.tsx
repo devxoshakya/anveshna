@@ -6,6 +6,7 @@ import React, {
   useRef,
 } from 'react';
 import { FaPlay, FaThList, FaTh, FaSearch, FaImage, FaClosedCaptioning, FaMicrophone } from 'react-icons/fa';
+import { AppSelect } from '@/components/ui/app-select';
 
 interface Props {
   animeId: string | undefined;
@@ -218,13 +219,10 @@ export const EpisodeList: React.FC<Props> = ({
   }, [episodes]);
 
   // Handle interval change
-  const handleIntervalChange = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      const [start, end] = e.target.value.split('-').map(Number);
-      setInterval([start, end]);
-    },
-    [],
-  );
+  const handleIntervalChange = useCallback((value: string) => {
+    const [start, end] = value.split('-').map(Number);
+    setInterval([start, end]);
+  }, []);
 
   // Toggle layout preference
   const toggleLayoutPreference = useCallback(() => {
@@ -339,20 +337,20 @@ export const EpisodeList: React.FC<Props> = ({
   return (
     <div className="bg-card text-foreground rounded-lg overflow-hidden h-full grow flex flex-col max-xl:max-h-72 xl:max-h-full max-sm:h-auto">
       {/* Controls Container */}
-      <div className="flex items-center justify-between bg-secondary border-b-2 border-border py-1">
-        <select
-          className="p-2 text-sm bg-secondary text-foreground border-none rounded-lg"
+      <div className="flex items-center justify-between gap-1 bg-secondary border-b-2 border-border py-1">
+        <AppSelect
+          ariaLabel="Episode range"
+          className="w-[7.25rem] shrink-0"
+          compact
           onChange={handleIntervalChange}
+          options={intervalOptions.map(({ start, end }) => ({
+            value: `${start}-${end}`,
+            label: `EPS ${start + 1} - ${end + 1}`,
+          }))}
           value={`${interval[0]}-${interval[1]}`}
-        >
-          {intervalOptions.map(({ start, end }, index) => (
-            <option key={index} value={`${start}-${end}`}>
-              EPS {start + 1} - {end + 1}
-            </option>
-          ))}
-        </select>
+        />
 
-        <div className="flex items-center bg-secondary border border-border px-1.5 py-2 gap-1 mx-2 rounded-lg transition-colors hover:bg-muted focus-within:bg-muted">
+        <div className="flex min-w-0 flex-1 items-center bg-secondary border border-border px-1.5 py-2 gap-1 mx-2 rounded-lg transition-colors hover:bg-muted focus-within:bg-muted">
           <div className="text-foreground opacity-50 text-xs transition-opacity max-md:hidden">
             <FaSearch />
           </div>
