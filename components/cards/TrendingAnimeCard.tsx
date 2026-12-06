@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React from "react";
 import Image from "next/image";
 import { StatusIndicator } from "@/components/shared/StatusIndicator";
 import { FaStar, FaCalendarAlt, FaFire, FaTv } from "react-icons/fa";
@@ -12,13 +12,6 @@ interface WindBreakerAnimeCardProps {
 export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
   anime,
 }) => {
-  const [isHovered, setIsHovered] = useState(false);
-  const truncateTitle = useMemo(
-    () => (title: string, maxLength: number) =>
-      title.length > maxLength ? `${title.slice(0, maxLength)}...` : title,
-    [],
-  );
-
   // Extract properties
   const id = anime.id;
   const title =
@@ -57,9 +50,6 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
   const subtitleText = "text-amber-600";
   const descText = "text-muted-foreground";
 
-  // Height transition
-  const cardHover = isHovered ? "max-h-[600px]" : "max-h-[420px]";
-
   return (
     <div
       className={cn(
@@ -67,11 +57,8 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
         cardBorder,
         cardShadow,
         cardRadius,
-        cardHover,
-        "flex w-full flex-col items-start gap-3 overflow-hidden p-3 transition-all duration-300 max-sm:max-h-none sm:flex-row sm:gap-4 sm:p-4"
+        "flex w-full flex-row items-start gap-3 overflow-hidden p-3 transition-shadow duration-300 sm:gap-4 sm:p-4"
       )}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
       style={{
         minHeight: 220,
         cursor: "pointer",
@@ -79,21 +66,22 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
       }}
     >
       {/* Image + Cover */}
-      <div className="flex w-full flex-col items-center gap-2 sm:w-auto sm:shrink-0">
-        <div className="relative h-48 w-full overflow-hidden rounded-lg bg-muted sm:h-56 sm:w-40">
+      <div className="flex w-28 shrink-0 flex-col items-center gap-2 sm:w-40">
+        <div className="relative aspect-[5/7] w-full overflow-hidden rounded-lg bg-muted">
           {image && (
             <Image
               src={image}
               alt={title}
               width={900}
               height={1800}
+              sizes="(max-width: 640px) 112px, 160px"
               className="h-full w-full object-cover object-center"
               priority
             />
           )}
         </div>
         {/* MAL & AL links below image, full width of image */}
-        <div className="mt-2 flex w-full items-center justify-center gap-2 sm:w-40">
+        <div className="mt-2 flex w-full items-center justify-center gap-2">
           {alId && (
             <a
               href={`https://anilist.co/anime/${alId}`}
@@ -137,34 +125,8 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
             {nativeTitle}
           </div>
         )}
-        <div
-          className={cn(
-            "relative mb-2 text-sm leading-[1.3] transition-[max-height]",
-            descText,
-            isHovered ? "max-h-40" : "max-h-12 md:max-h-24",
-            "max-sm:max-h-none",
-          )}
-          style={{
-            scrollbarWidth: "thin",
-            scrollbarColor: "rgba(155, 155, 155, 0.5) transparent",
-          }}
-        >
-          <div className="max-sm:hidden">
-            {description.replace(/<[^>]+>/g, "")}
-          </div>
-          <div className="line-clamp-2 sm:hidden">
-            {description.replace(/<[^>]+>/g, "")}
-          </div>
-          <div
-            className={cn(
-              "pointer-events-none absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t max-sm:hidden",
-              isHovered ? "from-transparent to-transparent" : "from-card to-transparent",
-            )}
-            style={{
-              opacity: isHovered ? 0 : 1,
-              transition: "opacity 0.3s ease",
-            }}
-          />
+        <div className={cn("mb-2 line-clamp-2 text-sm leading-[1.3] sm:line-clamp-3", descText)}>
+          {description.replace(/<[^>]+>/g, "")}
         </div>
         {/* Info Pills */}
         <div className="flex flex-wrap gap-2 mb-2 items-center">

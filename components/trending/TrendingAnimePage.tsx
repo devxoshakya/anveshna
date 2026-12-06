@@ -43,20 +43,20 @@ export default function TrendingAnimePage() {
   return (
     <div className="mt-16 max-w-8xl mx-auto px-3 sm:px-4 md:px-0">
       <div className="mb-8 rounded-lg border border-[color:var(--border)] bg-background p-3 shadow-sm sm:p-4">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-2 text-left">
-            <TrendingUp className="hidden h-5 w-5 text-primary md:block" />
-            <h2 className="text-lg font-semibold md:text-xl">
-              <span className="md:hidden">
+            <TrendingUp className="hidden h-5 w-5 text-primary lg:block" />
+            <h2 className="text-lg font-semibold lg:text-xl">
+              <span className="lg:hidden">
                 {season.charAt(0) + season.slice(1).toLowerCase()} {selectedYear} Anime
               </span>
-              <span className="hidden md:inline">
+              <span className="hidden lg:inline">
                 Trending Anime from {selectedYear} in {season.charAt(0) + season.slice(1).toLowerCase()}
               </span>
             </h2>
           </div>
 
-          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center md:w-auto">
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
             <div className="grid w-full grid-cols-4 gap-1 rounded-md bg-muted/50 p-1 sm:flex sm:w-auto">
               {seasons.map((s) => (
                 <button
@@ -94,13 +94,13 @@ export default function TrendingAnimePage() {
 
       <div>
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
+          <div className="grid grid-cols-1 gap-4 animate-pulse lg:grid-cols-2 lg:gap-6 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="bg-muted h-96 rounded-lg" />
             ))}
           </div>
         ) : animeList.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6 xl:grid-cols-3">
             {animeList.map((anime) => (
               <WindBreakerAnimeCard key={anime.id} anime={anime} />
             ))}
