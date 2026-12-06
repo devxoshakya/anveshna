@@ -1,9 +1,9 @@
 "use client";
 import React from "react";
 
-const Loader = ({}) => {
+const Loader = ({ className = "h-screen" }: { className?: string }) => {
   return (
-    <div className="flex flex-col items-center justify-center h-screen z-9999">
+    <div className={`flex flex-col items-center justify-center z-[9999] ${className}`}>
       <img
         src={"/loader.png"}
         alt={"Logo"}

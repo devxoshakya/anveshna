@@ -68,7 +68,7 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
         cardShadow,
         cardRadius,
         cardHover,
-        "transition-all duration-300 w-full flex flex-row p-4 gap-4 overflow-hidden items-start"
+        "flex w-full flex-col items-start gap-3 overflow-hidden p-3 transition-all duration-300 max-sm:max-h-none sm:flex-row sm:gap-4 sm:p-4"
       )}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -79,23 +79,21 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
       }}
     >
       {/* Image + Cover */}
-      <div className="flex flex-col gap-2 items-center">
-        <div className="relative w-40 h-56 flex-shrink-0 rounded-lg overflow-hidden object-cover bg-muted">
+      <div className="flex w-full flex-col items-center gap-2 sm:w-auto sm:shrink-0">
+        <div className="relative h-48 w-full overflow-hidden rounded-lg bg-muted sm:h-56 sm:w-40">
           {image && (
             <Image
               src={image}
               alt={title}
               width={900}
               height={1800}
-              className="object-cover object-center z-10"
-              
+              className="h-full w-full object-cover object-center"
               priority
-              style={{ zIndex: 2, objectFit: "cover" }}
             />
           )}
         </div>
         {/* MAL & AL links below image, full width of image */}
-        <div className="mt-2 w-40 flex gap-2 items-center justify-center">
+        <div className="mt-2 flex w-full items-center justify-center gap-2 sm:w-40">
           {alId && (
             <a
               href={`https://anilist.co/anime/${alId}`}
@@ -122,15 +120,15 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
       </div>
 
       {/* Content */}
-      <div className="flex flex-col flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="mb-1 flex items-center gap-2">
           <StatusIndicator status={status} />
-          <h2 className={cn("font-bold text-xl", titleText, "leading-tight line-clamp-1 md:line-clamp-2")}>
+          <h2 className={cn("line-clamp-2 text-lg font-bold sm:text-xl", titleText, "leading-tight")}>
             {title}
           </h2>
         </div>
         {romajiTitle && (
-          <div className={cn("text-xs mb-1", subtitleText)}>
+          <div className={cn("mb-1 line-clamp-1 text-xs", subtitleText)}>
             {romajiTitle}
           </div>
         )}
@@ -139,28 +137,32 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
             {nativeTitle}
           </div>
         )}
-        <div 
-          className={cn("text-sm mb-2 relative md:max-h-24 max-h-12 ", descText)} 
-          style={{ 
-            lineHeight: "1.3",
-            // maxHeight: isHovered ? "150px" : "60px",
-            overflow: "auto",
-            transition: "max-height 0.3s ease",
+        <div
+          className={cn(
+            "relative mb-2 text-sm leading-[1.3] transition-[max-height]",
+            descText,
+            isHovered ? "max-h-40" : "max-h-12 md:max-h-24",
+            "max-sm:max-h-none",
+          )}
+          style={{
             scrollbarWidth: "thin",
-            scrollbarColor: "rgba(155, 155, 155, 0.5) transparent"
+            scrollbarColor: "rgba(155, 155, 155, 0.5) transparent",
           }}
         >
-          <div className="pr-1">
+          <div className="max-sm:hidden">
             {description.replace(/<[^>]+>/g, "")}
           </div>
-          <div 
+          <div className="line-clamp-2 sm:hidden">
+            {description.replace(/<[^>]+>/g, "")}
+          </div>
+          <div
             className={cn(
-              "absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t pointer-events-none",
-              isHovered ? "from-transparent to-transparent" : "from-card to-transparent"
+              "pointer-events-none absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t max-sm:hidden",
+              isHovered ? "from-transparent to-transparent" : "from-card to-transparent",
             )}
             style={{
               opacity: isHovered ? 0 : 1,
-              transition: "opacity 0.3s ease"
+              transition: "opacity 0.3s ease",
             }}
           />
         </div>

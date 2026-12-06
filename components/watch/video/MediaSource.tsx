@@ -1,20 +1,30 @@
 import React, { useState } from 'react';
 import {
-  FaMicrophone,
-  FaClosedCaptioning,
-  FaBell,
-  FaShare,
-} from 'react-icons/fa';
+  CalendarDays,
+  Captions,
+  Download,
+  Headphones,
+  Mic,
+  Server,
+  Share2,
+  Users,
+} from 'lucide-react';
+import { AppSelect } from '@/components/ui/app-select';
+import { cn } from '@/lib/utils';
 
-// Props interface
 interface MediaSourceProps {
   serverName: string;
   setServerName: (serverName: string) => void;
   language: string;
   setLanguage: (language: string) => void;
   episodeId?: string;
-  airingTime?: string;
-  nextEpisodenumber?: string;
+  episodeTitle?: string;
+  episodeDescription?: string;
+  aired?: string;
+  sub?: boolean;
+  dub?: boolean;
+  watching?: number;
+  downloadUrl?: string;
 }
 
 const SERVERS = [
@@ -22,103 +32,184 @@ const SERVERS = [
   { id: 'iframe', label: 'Server 2' },
 ];
 
+const formatDate = (value?: string) => {
+  if (!value) return '';
+
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  const date = match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    : new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: '2-digit',
+        year: 'numeric',
+      });
+};
+
+interface SourceSelectProps {
+  label: string;
+  icon: React.ReactNode;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string; disabled?: boolean }[];
+  className?: string;
+}
+
+function SourceSelect({
+  label,
+  icon,
+  value,
+  onChange,
+  options,
+  className,
+}: SourceSelectProps) {
+  return (
+    <div className={cn('block min-w-0 flex-1 sm:w-28 sm:flex-none', className)}>
+      <span className="mb-1 flex items-center justify-start gap-1.5 pl-[9px] text-[10px] font-extrabold uppercase tracking-[0.12em] text-muted-foreground">
+        {icon}
+        {label}
+      </span>
+      <AppSelect
+        ariaLabel={label}
+        className="w-full"
+        compact
+        leadingIcon={icon}
+        onChange={onChange}
+        options={options}
+        value={value}
+      />
+    </div>
+  );
+}
+
 export const MediaSource: React.FC<MediaSourceProps> = ({
   serverName,
   setServerName,
   language,
   setLanguage,
   episodeId,
-  airingTime,
-  nextEpisodenumber,
+  episodeTitle,
+  episodeDescription,
+  aired,
+  sub,
+  dub,
+  watching,
+  downloadUrl,
 }) => {
-  const [isCopied, setIsCopied] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  const handleShareClick = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setIsCopied(true);
-    setTimeout(() => {
-      setIsCopied(false);
-    }, 2000);
+  const title = episodeTitle?.trim();
+  const isGenericTitle = !title || /^episode\s+\d+$/i.test(title);
+  const heading = isGenericTitle
+    ? `Episode ${episodeId || ''}`.trim()
+    : `${episodeId ? `${episodeId}. ` : ''}${title}`;
+  const date = formatDate(aired);
+
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard access can be blocked; leave the URL in the address bar.
+    }
   };
 
-  const renderServerRow = (rowLanguage: 'sub' | 'dub') => (
-    <div className="flex items-center gap-2">
-      <div className="flex items-center gap-2 min-w-16">
-        {rowLanguage === 'sub' ? (
-          <FaClosedCaptioning className="max-sm:mb-0" />
-        ) : (
-          <FaMicrophone className="max-sm:mb-0" />
-        )}
-        <span className="font-bold capitalize">{rowLanguage}</span>
-      </div>
-      <div className="flex gap-2">
-        {SERVERS.map((server) => {
-          const isActive =
-            serverName === server.id && language === rowLanguage;
-
-          return (
-            <button
-              key={`${server.id}-${rowLanguage}`}
-              className={`px-4 py-2 border-none font-bold rounded-lg cursor-pointer transition-all duration-200 text-center hover:scale-105 active:scale-95 ${
-                isActive
-                  ? 'bg-accent text-accent-foreground'
-                  : 'bg-card text-card-foreground hover:bg-accent'
-              }`}
-              onClick={() => {
-                setServerName(server.id);
-                setLanguage(rowLanguage);
-              }}
-            >
-              {server.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-
   return (
-    <div className="flex justify-center mt-4 gap-4 max-lg:flex-col">
-      {/* Episode Info Column */}
-      <div className="flex-grow bg-card border-2 border-border rounded-lg p-3 max-lg:mr-0">
-        {episodeId ? (
-          <>
-            <h4 className="text-lg font-bold mb-4 max-sm:text-base max-sm:mb-0">
-              You're watching <strong>Episode {episodeId}</strong>
-              <button
-                onClick={handleShareClick}
-                className="inline-flex items-center ml-2 p-2 gap-1 text-sm font-bold border-none rounded-lg cursor-pointer bg-card text-card-foreground no-underline transition-all duration-200 hover:bg-accent hover:scale-105 active:scale-95"
+    <div className="overflow-hidden rounded-xl border bg-card p-3 sm:p-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0">
+          <h2 className="truncate text-xl font-extrabold sm:text-2xl">
+            {heading || 'Episode'}
+          </h2>
+          <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px] leading-none text-muted-foreground sm:gap-1.5">
+            {date ? (
+              <span className="inline-flex h-7 items-center gap-1 rounded border border-border/70 px-2">
+                <CalendarDays className="h-3 w-3" />
+                {date}
+              </span>
+            ) : null}
+            {sub ? (
+              <span className="inline-flex h-7 items-center gap-1 rounded border border-border/70 px-2">
+                <Captions className="h-3 w-3" />
+                Sub
+              </span>
+            ) : null}
+            {dub ? (
+              <span className="inline-flex h-7 items-center gap-1 rounded border border-border/70 px-2">
+                <Mic className="h-3 w-3" />
+                Dub
+              </span>
+            ) : null}
+            {typeof watching === 'number' ? (
+              <span className="inline-flex h-7 items-center gap-1 rounded border border-border/70 px-2">
+                <Users className="h-3 w-3" />
+                {watching.toLocaleString()} watching
+              </span>
+            ) : null}
+            {downloadUrl ? (
+              <a
+                href={downloadUrl}
+                download
+                className="inline-flex h-7 items-center justify-center gap-1.5 rounded border bg-background/60 px-2.5 text-[11px] font-bold transition-colors hover:bg-accent"
               >
-                <FaShare className="text-xs" />
-              </button>
-            </h4>
-            {isCopied && <p className="text-sm m-0">Copied to clipboard!</p>}
+                <Download className="h-3 w-3" />
+                Download
+              </a>
+            ) : null}
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex h-7 items-center justify-center gap-1.5 rounded border bg-background/60 px-2.5 text-[11px] font-bold transition-colors hover:bg-accent"
+            >
+              <Share2 className="h-3 w-3" />
+              {copied ? 'Copied' : 'Share'}
+            </button>
+          </div>
+        </div>
 
-            <p className="text-sm m-0 max-sm:text-xs">
-              If the current server doesn't work, try the other server.
-            </p>
-          </>
-        ) : (
-          <p className="text-sm m-0 max-sm:text-xs">
-            Loading episode information...
-          </p>
-        )}
-        {airingTime && (
-          <p className="text-sm m-0 max-sm:text-xs">
-            Episode <strong>{nextEpisodenumber}</strong> will air in{' '}
-            <FaBell className="inline" />
-            <strong> {airingTime}</strong>.
-          </p>
-        )}
-      </div>
-
-      {/* Media Source Selection */}
-      <div className="bg-card border-2 border-border rounded-lg p-4 max-sm:block">
-        <div className="flex flex-col gap-4">
-          {renderServerRow('sub')}
-          {renderServerRow('dub')}
+        <div className="flex w-full shrink-0 items-end gap-2 sm:w-auto">
+          <SourceSelect
+            label="Audio"
+            icon={<Headphones className="h-3 w-3" />}
+            value={language}
+            onChange={setLanguage}
+            options={[
+              {
+                value: 'sub',
+                label: 'Sub',
+                disabled: sub === false && language !== 'sub',
+              },
+              {
+                value: 'dub',
+                label: 'Dub',
+                disabled: !dub && language !== 'dub',
+              },
+            ]}
+          />
+          <SourceSelect
+            label={`Server (${SERVERS.length})`}
+            icon={<Server className="h-3 w-3" />}
+            value={serverName}
+            onChange={setServerName}
+            options={SERVERS.map((server) => ({
+              value: server.id,
+              label: server.label,
+            }))}
+          />
         </div>
       </div>
+
+      {episodeDescription ? (
+        <div className="-mx-3 -mb-3 mt-2 border-t border-border/60 bg-background/70 px-3 py-2 sm:-mx-4 sm:-mb-4 sm:px-4">
+          <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:line-clamp-4">
+            {episodeDescription}
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 };

@@ -225,7 +225,7 @@ const Search = () => {
         updateSearchParams={updateSearchParams}
       />
 
-      <div>
+      <div className="px-3 sm:px-4 md:px-0">
         {(isLoading && page === 1) ? (
           <StyledCardGrid>
             {Array.from({ length: 17 }).map((_, index) => (
@@ -263,7 +263,7 @@ const Search = () => {
 // Loading component for Suspense fallback
 const SearchPageLoading = () => (
   <Container>
-    <StyledCardGrid>
+    <StyledCardGrid className="px-3 sm:px-4 md:px-0">
       {Array.from({ length: 17 }).map((_, index) => (
         <SkeletonCard key={index} />
       ))}

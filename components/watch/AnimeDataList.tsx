@@ -90,6 +90,9 @@ const Details = styled.p`
 `;
 
 export const AnimeDataList: React.FC<{ animeData: any }> = ({ animeData }) => {
+  const unreleased = ['NOT_YET_RELEASED', 'UPCOMING'].includes(
+    (animeData.status || '').toUpperCase(),
+  );
   const filteredRecommendations = (animeData.recommendations || []).slice(0, 5);
   const filteredRelations = (animeData.relations || []).slice(0, 5);
 
@@ -99,11 +102,15 @@ export const AnimeDataList: React.FC<{ animeData: any }> = ({ animeData }) => {
         title="RELATED ANIME"
         animeData={filteredRelations.slice(0, 5)}
       />
-      <div className="w-full h-8 md:h-10 border-1 rounded-md bg-list-background"></div>
-      <HomeSideBar
-        title={`RECOMMENDED ANIME`}
-        animeData={filteredRecommendations.slice(0, 5)}
-      />
+      {!unreleased ? (
+        <>
+          <div className="w-full h-8 md:h-10 border-1 rounded-md bg-list-background"></div>
+          <HomeSideBar
+            title={`RECOMMENDED ANIME`}
+            animeData={filteredRecommendations.slice(0, 5)}
+          />
+        </>
+      ) : null}
     </Sidebar>
   );
 };

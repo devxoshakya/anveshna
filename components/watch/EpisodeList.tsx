@@ -5,13 +5,95 @@ import React, {
   useEffect,
   useRef,
 } from 'react';
-import { FaPlay, FaThList, FaTh, FaSearch, FaImage } from 'react-icons/fa';
+import { FaPlay, FaThList, FaTh, FaSearch, FaImage, FaClosedCaptioning, FaMicrophone } from 'react-icons/fa';
+import { AppSelect } from '@/components/ui/app-select';
 
 interface Props {
   animeId: string | undefined;
   episodes: any[];
   selectedEpisodeId: string;
   onEpisodeSelect: (id: string) => void;
+}
+
+const formatEpisodeDate = (episode: any) => {
+  const value = episode.aired || episode.createdAt;
+  if (!value) return '';
+
+  const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: '2-digit',
+        year: 'numeric',
+      });
+};
+
+function EpisodeTracks({ episode }: { episode: any }) {
+  if (!episode.sub && !episode.dub) return null;
+
+  return (
+    <span className="flex items-center gap-1.5 text-[0.7rem] opacity-70">
+      {episode.sub && <FaClosedCaptioning aria-label="Subtitles" />}
+      {episode.dub && <FaMicrophone aria-label="Dub" />}
+    </span>
+  );
+}
+
+function EpisodeRow({
+  episode,
+  variant,
+}: {
+  episode: any;
+  variant: 'list' | 'imageList';
+}) {
+  const date = formatEpisodeDate(episode);
+
+  if (variant === 'imageList') {
+    return (
+      <div className="flex w-full items-stretch gap-3 text-left">
+        <div className="relative aspect-video w-36 shrink-0 overflow-hidden rounded-md border border-border bg-muted max-sm:w-28">
+          {episode.image && (
+            <img
+              src={episode.image}
+              alt={`Episode ${episode.number} thumbnail`}
+              className="h-full w-full object-cover"
+            />
+          )}
+          <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
+            EP {episode.number}
+          </span>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium">{episode.title}</p>
+            {episode.description && (
+              <p className="line-clamp-2 text-xs opacity-70">
+                {episode.description}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center justify-between gap-2 text-xs opacity-70">
+            <EpisodeTracks episode={episode} />
+            {date && <span className="shrink-0">{date}</span>}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex w-full items-center gap-3 px-1 text-left">
+      <span className="shrink-0 text-[0.7rem] font-semibold opacity-80">
+        EP {episode.number}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm">{episode.title}</p>
+        <EpisodeTracks episode={episode} />
+      </div>
+      {date && <span className="shrink-0 text-xs opacity-60">{date}</span>}
+    </div>
+  );
 }
 
 export const EpisodeList: React.FC<Props> = ({
@@ -137,13 +219,10 @@ export const EpisodeList: React.FC<Props> = ({
   }, [episodes]);
 
   // Handle interval change
-  const handleIntervalChange = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      const [start, end] = e.target.value.split('-').map(Number);
-      setInterval([start, end]);
-    },
-    [],
-  );
+  const handleIntervalChange = useCallback((value: string) => {
+    const [start, end] = value.split('-').map(Number);
+    setInterval([start, end]);
+  }, []);
 
   // Toggle layout preference
   const toggleLayoutPreference = useCallback(() => {
@@ -258,20 +337,20 @@ export const EpisodeList: React.FC<Props> = ({
   return (
     <div className="bg-card text-foreground rounded-lg overflow-hidden h-full grow flex flex-col max-xl:max-h-72 xl:max-h-full max-sm:h-auto">
       {/* Controls Container */}
-      <div className="flex items-center justify-between bg-secondary border-b-2 border-border py-1">
-        <select
-          className="p-2 text-sm bg-secondary text-foreground border-none rounded-lg"
+      <div className="flex items-center justify-between gap-1 bg-secondary border-b-2 border-border py-1">
+        <AppSelect
+          ariaLabel="Episode range"
+          className="w-[7.25rem] shrink-0"
+          compact
           onChange={handleIntervalChange}
+          options={intervalOptions.map(({ start, end }) => ({
+            value: `${start}-${end}`,
+            label: `EPS ${start + 1} - ${end + 1}`,
+          }))}
           value={`${interval[0]}-${interval[1]}`}
-        >
-          {intervalOptions.map(({ start, end }, index) => (
-            <option key={index} value={`${start}-${end}`}>
-              EPS {start + 1} - {end + 1}
-            </option>
-          ))}
-        </select>
+        />
 
-        <div className="flex items-center bg-secondary border border-border px-1.5 py-2 gap-1 mx-2 rounded-lg transition-colors hover:bg-muted focus-within:bg-muted">
+        <div className="flex min-w-0 flex-1 items-center bg-secondary border border-border px-1.5 py-2 gap-1 mx-2 rounded-lg transition-colors hover:bg-muted focus-within:bg-muted">
           <div className="text-foreground opacity-50 text-xs transition-opacity max-md:hidden">
             <FaSearch />
           </div>
@@ -297,10 +376,10 @@ export const EpisodeList: React.FC<Props> = ({
       {/* Episode Grid */}
       <div
         key={`episode-grid-${displayMode}`}
-        className={`grid gap-1 p-2 overflow-y-auto grow ${
+        className={`grid gap-1 p-2 overflow-y-auto grow content-start ${
           displayMode === 'list' || displayMode === 'imageList'
             ? 'grid-cols-1'
-            : 'grid-cols-[repeat(auto-fill,minmax(4rem,1fr))]'
+            : 'grid-cols-5 auto-rows-[2.25rem]'
         }`}
         ref={episodeGridRef}
       >
@@ -311,18 +390,14 @@ export const EpisodeList: React.FC<Props> = ({
 
           // Dynamic button classes based on state
           const getButtonClasses = () => {
-            const baseClasses = "rounded-sm border-1 hover:border-primary transition-colors flex items-center justify-center";
+            const baseClasses = "rounded-sm border-1 transition-colors flex items-center justify-center";
             
             if (isSelected) {
-              return `${baseClasses} ${
-                isWatched 
-                  ? 'bg-primary text-primary-foreground' 
-                  : 'bg-accent text-accent-foreground'
-              } hover:brightness-110`;
+              return `${baseClasses} bg-primary text-primary-foreground border-primary hover:brightness-110`;
             } else if (isWatched) {
-              return `${baseClasses} bg-primary text-primary-foreground brightness-80 hover:brightness-110`;
+              return `${baseClasses} bg-primary/10 text-foreground border-primary/40 hover:brightness-110`;
             } else {
-              return `${baseClasses} bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground hover:brightness-105`;
+              return `${baseClasses} bg-muted text-muted-foreground border-border hover:bg-accent hover:text-accent-foreground hover:border-primary hover:brightness-105`;
             }
           };
 
@@ -340,36 +415,11 @@ export const EpisodeList: React.FC<Props> = ({
                 episodeRefs.current[episode.id] = el;
               }}
             >
-              {displayMode === 'imageList' ? (
-                <div className="flex items-center gap-3 w-full">
-                  <div className="relative shrink-0">
-                    <img
-                      src={episode.image}
-                      alt={`Episode ${episode.number} - ${episode.title}`}
-                      className="w-full h-24 object-cover rounded-lg border-2 border-border max-sm:w-full max-sm:h-20"
-                    />
-                    <div className="absolute bottom-1 left-1 bg-black bg-opacity-70 text-white text-xs px-1.5 py-0.5 rounded">
-                      EP {episode.number}
-                    </div>
-                  </div>
-                  <div className="flex-1 text-left items-start top-1">
-                    <span className="text-sm font-medium">{episode.title}</span>
-                  </div>
-                </div>
-              ) : displayMode === 'grid' ? (
-                <div className="flex flex-col justify-center items-center h-full">
-                  {isSelected ? (
-                    <FaPlay />
-                  ) : (
-                    <span>{episode.number}</span>
-                  )}
-                </div>
+              {displayMode === 'imageList' || displayMode === 'list' ? (
+                <EpisodeRow episode={episode} variant={displayMode} />
               ) : (
-                // List layout
-                <div className="flex justify-start gap-2 items-center w-full text-left px-1">
-                  <span >{isSelected ? <FaPlay /> : (episode.number + ".")} </span>
-                  <span className="p-0">{episode.title}</span>
-                  
+                <div className="flex flex-col justify-center items-center h-full">
+                  {isSelected ? <FaPlay /> : <span>{episode.number}</span>}
                 </div>
               )}
             </button>

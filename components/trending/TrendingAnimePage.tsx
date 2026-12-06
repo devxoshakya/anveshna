@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { WindBreakerAnimeCard } from "@/components/cards/TrendingAnimeCard";
+import { AppSelect } from "@/components/ui/app-select";
 import { fetchTrendingFeed } from "@/hooks/useApi";
 import { year as currentYear, getCurrentSeason } from "@/hooks/useTime";
 import { ArrowLeft, ArrowRight, Calendar, TrendingUp } from "lucide-react";
@@ -39,23 +40,13 @@ export default function TrendingAnimePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [season, selectedYear, page]);
 
-  const handleSeasonChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setSeason(e.target.value);
-    setPage(1);
-  };
-
-  const handleYearChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setSelectedYear(e.target.value);
-    setPage(1);
-  };
-
   return (
-    <div className="p-0 mt-16 max-w-8xl mx-auto">
-      <div className="mb-8 bg-background rounded-lg border border-[color:var(--border)] p-4 shadow-sm">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-center md:text-left w-full md:w-auto mb-3 md:mb-0">
-            <TrendingUp className="h-5 w-5 text-primary hidden md:block" />
-            <h2 className="text-lg md:text-xl font-semibold">
+    <div className="mt-16 max-w-8xl mx-auto px-3 sm:px-4 md:px-0">
+      <div className="mb-8 rounded-lg border border-[color:var(--border)] bg-background p-3 shadow-sm sm:p-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-2 text-left">
+            <TrendingUp className="hidden h-5 w-5 text-primary md:block" />
+            <h2 className="text-lg font-semibold md:text-xl">
               <span className="md:hidden">
                 {season.charAt(0) + season.slice(1).toLowerCase()} {selectedYear} Anime
               </span>
@@ -65,8 +56,8 @@ export default function TrendingAnimePage() {
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-center md:justify-end">
-            <div className="relative flex items-center space-x-1 bg-muted/50 rounded-md p-1 max-w-full overflow-x-auto no-scrollbar">
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center md:w-auto">
+            <div className="grid w-full grid-cols-4 gap-1 rounded-md bg-muted/50 p-1 sm:flex sm:w-auto">
               {seasons.map((s) => (
                 <button
                   key={s}
@@ -74,9 +65,9 @@ export default function TrendingAnimePage() {
                     setSeason(s);
                     setPage(1);
                   }}
-                  className={`px-2 md:px-3 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`flex-1 rounded-md px-2 py-1.5 text-sm font-medium transition-colors sm:flex-none md:px-3 ${
                     season === s
-                      ? "bg-background text-foreground border-2"
+                      ? "border-2 bg-background text-foreground"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -85,22 +76,18 @@ export default function TrendingAnimePage() {
               ))}
             </div>
 
-            <div className="relative flex items-center bg-muted/50 rounded-md">
-              <Calendar className="absolute left-2.5 h-4 w-4 text-muted-foreground" />
-              <select
-                value={selectedYear}
-                onChange={handleYearChange}
-                className="appearance-none bg-transparent pl-8 pr-6 py-1.5 rounded-md text-sm font-medium focus:outline-none"
-                aria-label="Select year"
-              >
-                {years.map((y) => (
-                  <option key={y} value={y}>{y}</option>
-                ))}
-              </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2">
-                <ArrowLeft className="h-3 w-3 rotate-90 opacity-50" />
-              </div>
-            </div>
+            <AppSelect
+              ariaLabel="Select year"
+              className="w-full sm:w-28"
+              compact
+              leadingIcon={<Calendar className="h-3.5 w-3.5" />}
+              onChange={(value) => {
+                setSelectedYear(value);
+                setPage(1);
+              }}
+              options={years.map((year) => ({ value: year, label: year }))}
+              value={selectedYear}
+            />
           </div>
         </div>
       </div>

@@ -191,7 +191,7 @@ const ChatPage = () => {
       </div>
 
       {/* Input Area */}
-      <div className="p-0 md:p-8 pb-16 md:pb-4 pt-4 backdrop-blur-md bg-background/50">
+      <div className="px-3 md:p-8 pb-16 md:pb-4 pt-4 backdrop-blur-md bg-background/50">
         <div className="max-w-4xl mx-auto w-full px-0 md:px-4 space-y-2">
           <PromptInputBox onSend={handleSendMessage} isLoading={isLoading} />
           <p className="text-sm text-center text-muted-foreground px-4 font-sans">

@@ -54,6 +54,9 @@ export function GlobalLoader() {
         return;
       }
 
+      const href = link.getAttribute("href");
+      if (href?.startsWith("#")) return;
+
       const url = new URL(link.href, window.location.href);
       if (url.origin !== window.location.origin) return;
       if (
@@ -67,16 +70,19 @@ export function GlobalLoader() {
     };
 
     const handlePopState = () => start();
+    const handleHashChange = () => hide();
 
     document.addEventListener("click", handleClick, true);
     window.addEventListener("popstate", handlePopState);
+    window.addEventListener("hashchange", handleHashChange);
 
     return () => {
       document.removeEventListener("click", handleClick, true);
       window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("hashchange", handleHashChange);
       clearTimers();
     };
-  }, [clearTimers, start]);
+  }, [clearTimers, hide, start]);
 
   useEffect(() => {
     hide();
@@ -85,8 +91,14 @@ export function GlobalLoader() {
   if (!visible) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-background">
-      <Loader />
+    <div
+      className={`fixed z-[9999] bg-background ${
+        pathname === "/"
+          ? "inset-0"
+          : "inset-x-0 top-16 bottom-16 md:bottom-0 md:left-17.5"
+      }`}
+    >
+      <Loader className="h-full" />
     </div>
   );
 }

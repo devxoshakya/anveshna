@@ -103,7 +103,7 @@ export const StyledCardGrid = styled.div`
   }
 
   @media (max-width: 450px) {
-    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.8rem;
   }
 `;

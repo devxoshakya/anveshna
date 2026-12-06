@@ -4,7 +4,7 @@ import { EpisodeList } from '@/components/watch/EpisodeList';
 
 test('renders EpisodeList component', () => {
     const mockEpisodes = [
-        { id: '1', number: 1, title: 'Episode 1' },
+        { id: '1', number: 1, title: 'Episode 1', aired: '2026-10-02', sub: true, dub: true },
         { id: '2', number: 2, title: 'Episode 2' }
     ];
     const { container } = render(
@@ -16,4 +16,6 @@ test('renders EpisodeList component', () => {
         />
     );
     expect(container).toBeTruthy();
+    expect(container.textContent).toContain('Episode 1');
+    expect(container.textContent).toContain('Oct 02, 2026');
 });
