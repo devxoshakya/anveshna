@@ -2,10 +2,10 @@
 
 import { Button, Row, Stage, type Act } from "@/components/stageshow/kit";
 import { Check, History, Pause, Play } from "lucide-react";
-import { ANIME } from "./data";
-import { stageTokens } from "./stageTokens";
-import { useStageTheme } from "./ui";
-import "./continueStage.css";
+import { ANIME } from "../data/anime";
+import { stageTokens } from "./tokens";
+import { useStageTheme } from "./theme";
+import "./continue-stage.css";
 
 type S = {
   hover: string | null;

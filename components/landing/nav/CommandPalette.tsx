@@ -12,8 +12,8 @@ import {
   MessageCircle,
   Search,
 } from "lucide-react";
-import { LIBRARY, TRENDING } from "./data";
-import { PALETTE_EVENT } from "./palette";
+import { LIBRARY, TRENDING } from "../data/anime";
+import { PALETTE_EVENT } from "../lib/palette";
 
 type Item = {
   id: string;

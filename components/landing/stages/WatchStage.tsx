@@ -21,10 +21,10 @@ import {
   SkipForward,
   Volume2,
 } from "lucide-react";
-import { ANIME, FRIEREN_EPISODES } from "./data";
-import { stageTokens } from "./stageTokens";
-import { useStageTheme } from "./ui";
-import "./watchStage.css";
+import { ANIME, FRIEREN_EPISODES } from "../data/anime";
+import { stageTokens } from "./tokens";
+import { useStageTheme } from "./theme";
+import "./watch-stage.css";
 
 const EPISODES = FRIEREN_EPISODES.slice(0, 8);
 

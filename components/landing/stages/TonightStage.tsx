@@ -2,9 +2,9 @@
 
 import { Badge, Button, Row, Stage, Window } from "@/components/stageshow/kit";
 import { Play, ThumbsDown, ThumbsUp } from "lucide-react";
-import { ANIME } from "./data";
-import { stageTokens } from "./stageTokens";
-import "./tonightStage.css";
+import { ANIME } from "../data/anime";
+import { stageTokens } from "./tokens";
+import "./tonight-stage.css";
 
 // The CTA's product shot: Pippo's answer for one evening, cropped by the card's
 // right edge. A still, so the poster is the only frame anyone sees.

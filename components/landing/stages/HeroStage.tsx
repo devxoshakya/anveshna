@@ -35,10 +35,10 @@ import {
   FRIEREN_EPISODES,
   TOP_AIRING,
   TRENDING,
-} from "./data";
-import { stageTokens } from "./stageTokens";
-import { useStageTheme } from "./ui";
-import "./heroStage.css";
+} from "../data/anime";
+import { stageTokens } from "./tokens";
+import { useStageTheme } from "./theme";
+import "./hero-stage.css";
 
 type S = {
   view: "home" | "watch";

@@ -528,8 +528,6 @@ export const ANIME = {
   },
 } satisfies Record<string, Anime>;
 
-export type AnimeKey = keyof typeof ANIME;
-
 export const LIBRARY: Anime[] = Object.values(ANIME);
 
 export const TRENDING: Anime[] = [
@@ -547,13 +545,6 @@ export const TOP_AIRING: { anime: Anime; trend: number }[] = [
   { anime: ANIME.yourname, trend: 0 },
 ];
 
-export const SEASONAL: { anime: Anime; trend: number }[] = [
-  { anime: ANIME.apothecary, trend: 3 },
-  { anime: ANIME.blackclover, trend: 1 },
-  { anime: ANIME.bluebox, trend: -2 },
-  { anime: ANIME.firefly, trend: 5 },
-];
-
 export type Episode = {
   number: number;
   title: string;
@@ -569,18 +560,6 @@ export const FRIEREN_EPISODES: Episode[] = [
   { number: 6, title: "The Hero of the Village", duration: "24:00" },
   { number: 7, title: "Like a Fairy Tale", duration: "24:00" },
   { number: 8, title: "Frieren the Slayer", duration: "24:00" },
-];
-
-export const AI_QUESTION =
-  "Something quiet, with magic and a little melancholy.";
-
-export const AI_ANSWER =
-  "Then you want Frieren: Beyond Journey’s End. An elf, a long road, and the quiet grief of outliving the people you love. It moves slowly on purpose.";
-
-export const AI_RECOMMENDATIONS: { anime: Anime; match: number; why: string }[] = [
-  { anime: ANIME.frieren, match: 98, why: "Quiet fantasy, long memory" },
-  { anime: ANIME.violet, match: 94, why: "Gentle, aching, beautifully drawn" },
-  { anime: ANIME.silent, match: 91, why: "A soft story about being seen" },
 ];
 
 export const SHELF_A: Anime[] = [

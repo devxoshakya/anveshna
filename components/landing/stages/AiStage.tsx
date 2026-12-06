@@ -12,10 +12,10 @@ import {
   type Act,
 } from "@/components/stageshow/kit";
 import { KeyRound, Play, Send, ThumbsDown, ThumbsUp } from "lucide-react";
-import { AI_ANSWER, AI_QUESTION, AI_RECOMMENDATIONS } from "./data";
-import { stageTokens } from "./stageTokens";
-import { useStageTheme } from "./ui";
-import "./aiStage.css";
+import { AI_ANSWER, AI_QUESTION, AI_RECOMMENDATIONS } from "../data/ai";
+import { stageTokens } from "./tokens";
+import { useStageTheme } from "./theme";
+import "./ai-stage.css";
 
 const WORDS = AI_ANSWER.split(" ").length;
 

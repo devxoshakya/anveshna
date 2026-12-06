@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { ArrowUpRight, Moon, Search, Sun } from "lucide-react";
-import { openPalette } from "./palette";
-import { Kbd } from "./ui";
+import { openPalette } from "../lib/palette";
+import { Kbd } from "../ui/Kbd";
 
 // The CSS minifier collapses the pair to the -webkit- form, which current
 // Chrome ignores. Keep the standard property inline so the search field
