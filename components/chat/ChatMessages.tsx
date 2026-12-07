@@ -2,6 +2,7 @@ import { CardGrid } from "@/components/cards/CardGrid";
 import AILoadingState from "@/components/kokonutui/ai-loading";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { AnimeRecommendation } from "@/hooks/useAi";
+import { topRated } from "@/lib/media";
 import type { ChatMode, Message } from "@/types/chat";
 import { useEffect, useMemo } from "react";
 import ReactMarkdown from "react-markdown";
@@ -48,34 +49,9 @@ function RecommendationGrid({
   recommendations: AnimeRecommendation[];
   isMobile: boolean;
 }) {
-  const animeData = [...recommendations]
-    .sort((a, b) => (b.rating || 0) - (a.rating || 0))
-    .slice(0, isMobile ? 9 : 12)
-    .map((recommendation) => ({
-      id: recommendation.id,
-      title: {
-        romaji: recommendation.title?.romaji,
-        english: recommendation.title?.english,
-        native: recommendation.title?.native,
-        userPreferred:
-          recommendation.title?.userPreferred || recommendation.title?.romaji,
-      },
-      image: recommendation.image || recommendation.cover,
-      cover: recommendation.cover || recommendation.image,
-      color: recommendation.color,
-      status: recommendation.status,
-      releaseDate:
-        recommendation.releaseDate ||
-        recommendation.seasonYear?.toString() ||
-        recommendation.startDate?.year?.toString(),
-      totalEpisodes: recommendation.episodes,
-      rating: recommendation.rating,
-      type: recommendation.type,
-    }));
-
   return (
     <CardGrid
-      animeData={animeData}
+      animeData={topRated(recommendations, isMobile ? 9 : 12)}
       hasNextPage={false}
       onLoadMore={() => {}}
     />
