@@ -1,15 +1,11 @@
 "use client";
 
+import { useWatchHistory } from "@/hooks/useWatchHistory";
 import { useWindowWidth } from "@/hooks/useWindowWidth";
 import { cn } from "@/lib/utils";
-import {
-  readWatchHistoryEntries,
-  removeWatchHistoryItem,
-  type WatchHistoryEntry,
-} from "@/lib/watch-history";
 import { Play, X } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import "swiper/css";
 import "swiper/css/free-mode";
 import { Autoplay, FreeMode, Keyboard } from "swiper/modules";
@@ -34,20 +30,8 @@ const calculateSlidesPerView = (windowWidth: number): number => {
 };
 
 export default function WatchHistorySlider() {
-  const [watchHistoryItems, setWatchHistoryItems] = useState<
-    WatchHistoryEntry[]
-  >([]);
+  const { entries: watchHistoryItems, removeEntry } = useWatchHistory();
   const windowWidth = useWindowWidth(0);
-
-  useEffect(() => {
-    setWatchHistoryItems(readWatchHistoryEntries());
-  }, []);
-
-  // Handle removing item from watch history
-  const handleRemoveItem = (animeId: string) => {
-    removeWatchHistoryItem(animeId);
-    setWatchHistoryItems(readWatchHistoryEntries());
-  };
 
   // Swiper settings
   const swiperSettings = useMemo(
@@ -111,7 +95,7 @@ export default function WatchHistorySlider() {
                     className="absolute top-2 right-2 bg-background/80 border border-border rounded-md p-1 text-foreground 
                       hover:bg-primary hover:text-primary-foreground transition-all duration-200 
                       opacity-0 group-hover:opacity-100 z-10"
-                    onClick={() => handleRemoveItem(item.animeId)}
+                    onClick={() => removeEntry(item.animeId)}
                   >
                     <X className="w-4 h-4" />
                   </button>

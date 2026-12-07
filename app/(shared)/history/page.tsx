@@ -1,89 +1,51 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
-import { X, Play, Trash2 } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
+import { HistoryCard } from "@/components/history/HistoryCard";
+import { AppSelect } from "@/components/ui/app-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AppSelect } from "@/components/ui/app-select";
-import {
-  clearWatchHistory,
-  readWatchHistoryEntries,
-  removeWatchHistoryItem,
-  type WatchHistoryEntry,
-} from "@/lib/watch-history";
+import { useWatchHistory } from "@/hooks/useWatchHistory";
+import { Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+
+type SortBy = "recent" | "title";
 
 export default function HistoryPage() {
-  const [historyEntries, setHistoryEntries] = useState<WatchHistoryEntry[]>([]);
+  const { entries, removeEntry, clearAll } = useWatchHistory();
   const [searchQuery, setSearchQuery] = useState("");
   const [filterMode, setFilterMode] = useState("continue");
-  const [sortBy, setSortBy] = useState<"recent" | "title">("recent");
+  const [sortBy, setSortBy] = useState<SortBy>("recent");
 
-  // Initialize data on client side
-  useEffect(() => {
-    setHistoryEntries(readWatchHistoryEntries());
-  }, []);
-
-  // Process watch history data
   const watchHistoryItems = useMemo(() => {
-    let items = [...historyEntries];
+    const items = searchQuery
+      ? entries.filter((entry) =>
+          entry.animeTitle
+            ?.toLowerCase()
+            .includes(searchQuery.toLowerCase()),
+        )
+      : [...entries];
 
-    // Filter by search query
-    if (searchQuery) {
-      items = items.filter((item) =>
-        item.animeTitle?.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    }
+    return items.sort((a, b) =>
+      sortBy === "title"
+        ? (a.animeTitle || "").localeCompare(b.animeTitle || "")
+        : b.timestamp - a.timestamp,
+    );
+  }, [entries, searchQuery, sortBy]);
 
-    // Sort items
-    switch (sortBy) {
-      case "recent":
-        items.sort((a, b) => b.timestamp - a.timestamp);
-        break;
-      case "title":
-        items.sort((a, b) =>
-          (a.animeTitle || "").localeCompare(b.animeTitle || "")
-        );
-        break;
-    }
-
-    return items;
-  }, [historyEntries, searchQuery, sortBy]);
-
-  // Handle removing single item from watch history
-  const handleRemoveItem = (animeId: string) => {
-    removeWatchHistoryItem(animeId);
-    setHistoryEntries(readWatchHistoryEntries());
-  };
-
-  // Handle clearing all history
   const handleClearAllHistory = () => {
     if (
       confirm(
-        "Are you sure you want to clear all watch history? This action cannot be undone."
+        "Are you sure you want to clear all watch history? This action cannot be undone.",
       )
     ) {
-      clearWatchHistory();
-      setHistoryEntries([]);
+      clearAll();
     }
   };
-
-  // Convert seconds to MM:SS format
-  const formatTime = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins.toString().padStart(2, "0")}:${secs
-      .toString()
-      .padStart(2, "0")}`;
-  };
-
-  // Format timestamp to readable date
 
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-7xl mx-auto px-4 py-8 mt-16">
-        {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2">
             Watch History
@@ -94,9 +56,7 @@ export default function HistoryPage() {
           </p>
         </div>
 
-        {/* Controls */}
         <div className="flex flex-col md:flex-row gap-4 mb-6">
-          {/* Dropdown filters */}
           <div className="flex flex-wrap gap-3">
             <AppSelect
               ariaLabel="History filter"
@@ -108,7 +68,7 @@ export default function HistoryPage() {
             <AppSelect
               ariaLabel="Sort watch history"
               className="w-36"
-              onChange={(value) => setSortBy(value as "recent" | "title")}
+              onChange={(value) => setSortBy(value as SortBy)}
               options={[
                 { value: "recent", label: "Last Watched" },
                 { value: "title", label: "Title A-Z" },
@@ -117,18 +77,16 @@ export default function HistoryPage() {
             />
           </div>
 
-          {/* Search */}
           <div className="relative flex-1 max-w-md">
             <Input
               type="text"
               placeholder="Filter by title"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(event) => setSearchQuery(event.target.value)}
               className="h-10"
             />
           </div>
 
-          {/* Clear All */}
           {watchHistoryItems.length > 0 && (
             <Button
               variant="destructive"
@@ -142,7 +100,6 @@ export default function HistoryPage() {
           )}
         </div>
 
-        {/* Content */}
         {watchHistoryItems.length === 0 ? (
           <div className="text-center py-20">
             <div className="text-muted-foreground text-lg mb-4">
@@ -163,84 +120,15 @@ export default function HistoryPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-            {watchHistoryItems.map((item) => {
-              const currentTimeFormatted = formatTime(
-                item.playbackInfo.currentTime
-              );
-              const hasProgress = item.playbackInfo.currentTime > 0;
-
-              return (
-                <div
-                  key={item.animeId}
-                  className="group relative bg-card rounded-lg overflow-hidden border border-border/40"
-                >
-                  {/* Image Container */}
-                  <div className="relative aspect-video bg-muted">
-                    <Image
-                      src={
-                        item.episodeImage ||
-                        item.animeImage ||
-                        item.cover ||
-                        "/placeholder-anime.jpg"
-                      }
-                      alt={item.animeTitle || "Anime"}
-                      fill
-                      className="object-cover"
-                    />
-
-                    {/* Remove button */}
-                    <button
-                      className="absolute top-3 right-3 bg-black/70 hover:bg-black/90 rounded-full p-1.5 text-white opacity-0 group-hover:opacity-100 transition-all duration-200 z-10"
-                      onClick={() => handleRemoveItem(item.animeId)}
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-
-                    {/* Episode badge */}
-                    <div className="absolute bottom-3 left-3">
-                      <span className="bg-black/80 text-white text-sm font-medium px-2 py-1 rounded">
-                        EP {item.episodeNumber}
-                      </span>
-                    </div>
-
-                    {/* Progress bar */}
-                    {hasProgress && (
-                      <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/30">
-                        <div
-                          className="h-full bg-red-500"
-                          style={{
-                            width: `${Math.max(
-                              item.playbackInfo.playbackPercentage,
-                              5
-                            )}%`,
-                          }}
-                        />
-                      </div>
-                    )}
-
-                    {/* Play button overlay */}
-                    <Link
-                      href={`/watch/${item.animeId}?ep=${item.episodeNumber}`}
-                      className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/20"
-                    >
-                      <div className="bg-white/90 rounded-full p-3">
-                        <Play className="w-6 h-6 fill-black text-black" />
-                      </div>
-                    </Link>
-                  </div>
-
-                  {/* Content */}
-                  <div className="p-4">
-                    <h3 className="font-semibold text-foreground mb-1 line-clamp-1 text-base">
-                      {item.animeTitle || "Unknown Anime"}
-                    </h3>
-                  </div>
-                </div>
-              );
-            })}
+            {watchHistoryItems.map((entry) => (
+              <HistoryCard
+                key={entry.animeId}
+                entry={entry}
+                onRemove={removeEntry}
+              />
+            ))}
           </div>
         )}
-
       </div>
     </div>
   );
