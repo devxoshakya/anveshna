@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
-import styled from "styled-components";
-import Link from "next/link";
-import { TbCards } from "react-icons/tb";
-import { FaStar, FaCalendarAlt } from "react-icons/fa";
 import { StatusIndicator } from "@/components/shared/StatusIndicator";
-import { MdKeyboardArrowRight } from "react-icons/md";
+import { useWindowWidth } from "@/hooks/useWindowWidth";
+import type { AnimeSummary } from "@/lib/api";
 import { toMediaSummary } from "@/lib/media";
+import Link from "next/link";
+import { FaCalendarAlt, FaStar } from "react-icons/fa";
+import { MdKeyboardArrowRight } from "react-icons/md";
+import { TbCards } from "react-icons/tb";
+import styled from "styled-components";
 
 // Outer container with 1px border
 const SidebarStyled = styled.div`
@@ -148,44 +149,11 @@ const Details = styled.div`
   }
 `;
 
-interface AnimeData {
-  id: string;
-  title: {
-    english?: string;
-    romaji?: string;
-    userPreferred?: string;
-  };
-  image?: string;
-  coverImage?: string;
-  type?: string;
-  format?: string;
-  status?: string;
-  releaseDate?: string;
-  year?: number;
-  currentEpisode?: number;
-  totalEpisodes?: number;
-  rating?: number;
-  color?: string;
-}
-
 export const HomeSideBar: React.FC<{
-  animeData: AnimeData[];
+  animeData: AnimeSummary[];
   title: string;
 }> = ({ animeData, title }) => {
-  const [windowWidth, setWindowWidth] = useState(
-    typeof window !== "undefined" ? window.innerWidth : 1200
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const handleResize = () => {
-      setWindowWidth(window.innerWidth);
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  const windowWidth = useWindowWidth();
 
   const displayedAnime = windowWidth <= 500 ? animeData.slice(0, 5) : animeData;
 
@@ -195,7 +163,7 @@ export const HomeSideBar: React.FC<{
         <MdKeyboardArrowRight className="h-6 w-6 mb-1 m-0" />
         <h2 className="text-lg font-bold">{title}</h2>
       </div>
-      {displayedAnime.map((anime: AnimeData, index) => {
+      {displayedAnime.map((anime, index) => {
         const media = toMediaSummary(anime);
         if (!media.href) return null;
         const href = media.href;

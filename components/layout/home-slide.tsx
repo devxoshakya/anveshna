@@ -1,12 +1,21 @@
-import { useRouter } from "next/navigation";
-import { useState, useEffect, useRef } from "react";
-import { FaPlay } from "react-icons/fa";
-import { BiInfoCircle } from "react-icons/bi";
-import { Tv, Subtitles, Star, Clock } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import type { AnimeSummary } from "@/lib/api";
+import { Clock, Star, Subtitles, Tv } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useRouter } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { FaPlay } from "react-icons/fa";
+
+const AUTOPLAY_MS = 5000;
+const MANUAL_RESUME_MS = 1000;
 
 const SkeletonSlide = () => {
   return (
@@ -21,92 +30,77 @@ const SkeletonSlide = () => {
 };
 
 interface HomeCarouselProps {
-  data: any[];
+  data: AnimeSummary[];
   loading: boolean;
-  error?: string | null;
 }
 
-export const HomeCarousel = ({ data, loading, error }: HomeCarouselProps) => {
+export const HomeCarousel = ({ data, loading }: HomeCarouselProps) => {
   const router = useRouter();
   const { theme } = useTheme();
-  const [autoplayInterval, setAutoplayInterval] = useState<NodeJS.Timeout | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const resumeRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const validData = data.filter(
-    (item: any) =>
-      item.title && item.title.english && item.description && item.cover !== item.image
+  const validData = useMemo(
+    () =>
+      data.filter(
+        (item) =>
+          item.title?.english &&
+          item.description &&
+          item.cover !== item.image,
+      ),
+    [data],
+  );
+  const slideCount = validData.length;
+
+  const stopAutoplay = useCallback(() => {
+    if (resumeRef.current) {
+      clearTimeout(resumeRef.current);
+      resumeRef.current = null;
+    }
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  }, []);
+
+  const startAutoplay = useCallback(
+    (delay = 0) => {
+      stopAutoplay();
+      if (slideCount === 0) return;
+
+      const begin = () => {
+        intervalRef.current = setInterval(() => {
+          setCurrentIndex((prev) => (prev + 1) % slideCount);
+        }, AUTOPLAY_MS);
+      };
+
+      if (delay > 0) {
+        resumeRef.current = setTimeout(begin, delay);
+      } else {
+        begin();
+      }
+    },
+    [slideCount, stopAutoplay],
   );
 
-  const handlePlayButtonClick = (id: string) => {
+  useEffect(() => {
+    startAutoplay();
+    return stopAutoplay;
+  }, [startAutoplay, stopAutoplay]);
+
+  const handlePlayButtonClick = (id: AnimeSummary["id"]) => {
     router.push(`/watch/${id}`);
   };
 
-  const handleDetailsClick = (id: string) => {
-    router.push(`/details/${id}`);
+  const navigate = (step: number) => {
+    setCurrentIndex((prev) => (prev + step + slideCount) % slideCount);
+    startAutoplay(MANUAL_RESUME_MS);
   };
-
-  const handleNext = () => {
-    // Clear autoplay when user manually navigates
-    if (autoplayInterval) {
-      clearInterval(autoplayInterval);
-      setAutoplayInterval(null);
-    }
-    setCurrentIndex((prev) => (prev + 1) % validData.length);
-    // Restart autoplay after manual navigation
-    setTimeout(() => {
-      if (validData.length > 0) {
-        const interval = setInterval(() => {
-          setCurrentIndex((prev) => (prev + 1) % validData.length);
-        }, 5000);
-        setAutoplayInterval(interval);
-      }
-    }, 1000);
-  };
-
-  const handlePrevious = () => {
-    // Clear autoplay when user manually navigates
-    if (autoplayInterval) {
-      clearInterval(autoplayInterval);
-      setAutoplayInterval(null);
-    }
-    setCurrentIndex((prev) => (prev - 1 + validData.length) % validData.length);
-    // Restart autoplay after manual navigation
-    setTimeout(() => {
-      if (validData.length > 0) {
-        const interval = setInterval(() => {
-          setCurrentIndex((prev) => (prev + 1) % validData.length);
-        }, 5000);
-        setAutoplayInterval(interval);
-      }
-    }, 1000);
-  };
-
-  const goToSlide = (index: number) => {
-    setCurrentIndex(index);
-  };
-
-  useEffect(() => {
-    if (validData.length > 0) {
-      // Clear any existing interval
-      if (autoplayInterval) {
-        clearInterval(autoplayInterval);
-      }
-      
-      const interval = setInterval(() => {
-        setCurrentIndex((prev) => (prev + 1) % validData.length);
-      }, 5000);
-      setAutoplayInterval(interval);
-      
-      return () => {
-        if (interval) clearInterval(interval);
-      };
-    }
-  }, [validData.length, currentIndex]); // Add currentIndex to dependencies
 
   if (loading) return <SkeletonSlide />;
 
-  if (validData.length === 0) {
-
+  if (slideCount === 0) {
     return (
       <div className="w-full h-64 bg-muted rounded-lg flex items-center justify-center">
         No content available
@@ -114,7 +108,7 @@ export const HomeCarousel = ({ data, loading, error }: HomeCarouselProps) => {
     );
   }
 
-  const currentItem = validData[currentIndex];
+  const currentItem = validData[currentIndex % slideCount];
 
   // Generate theme-oriented gradient based on current theme
   const getThemeGradient = () => {
@@ -154,19 +148,23 @@ export const HomeCarousel = ({ data, loading, error }: HomeCarouselProps) => {
     return `#${toHex(newR)}${toHex(newG)}${toHex(newB)}`;
   };
 
-  const getTitleColor = () => {
-    if (theme === 'light' && currentItem.color) {
+  const getTitleColor = (): string | undefined => {
+    if (theme === "light" && currentItem.color) {
       return getDarkenedColor(currentItem.color);
     }
-    return currentItem.color;
+    return currentItem.color ?? undefined;
   };
 
   return (
     <div className="relative w-full">
       <div className="relative md:h-96 h-72 w-full rounded-lg overflow-hidden bg-black/5">
         <img
-          src={currentItem.cover}
-          alt={currentItem.title.english || currentItem.title.romaji + " Banner Image"}
+          src={currentItem.cover || ""}
+          alt={
+            currentItem.title.english ||
+            currentItem.title.romaji ||
+            "Anime banner"
+          }
           className="absolute w-full h-full object-cover"
           loading="eager"
         />
@@ -207,19 +205,10 @@ export const HomeCarousel = ({ data, loading, error }: HomeCarouselProps) => {
                 {currentItem.title.english}
               </h2>
               <div className="dark:text-white/80  text-sm mt-2 max-h-16 overflow-hidden">
-                <div className="line-clamp-2 hidden md:block" dangerouslySetInnerHTML={{ __html: currentItem.description }} />
+                <div className="line-clamp-2 hidden md:block" dangerouslySetInnerHTML={{ __html: currentItem.description || "" }} />
               </div>
             </div>
             <div className="right-6 bottom-4 flex items-end justify-end space-x-4 mt-4 md:mt-0">
-              {/* <Button
-                onClick={() => handleDetailsClick(currentItem.id)}
-                variant="outline"
-                className="flex items-center gap-2 border-1 shadow-sm"
-              >
-                <BiInfoCircle />
-                DETAILS
-              </Button> */}
-
               <Button
                 onClick={() => handlePlayButtonClick(currentItem.id)}
                 variant="default"
@@ -237,7 +226,7 @@ export const HomeCarousel = ({ data, loading, error }: HomeCarouselProps) => {
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              handlePrevious();
+              navigate(-1);
             }} 
             size="icon" 
             variant="secondary" 
@@ -252,7 +241,7 @@ export const HomeCarousel = ({ data, loading, error }: HomeCarouselProps) => {
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              handleNext();
+              navigate(1);
             }} 
             size="icon" 
             variant="secondary" 
