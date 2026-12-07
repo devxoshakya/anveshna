@@ -232,6 +232,7 @@ export const HomeCarousel = ({ data, loading }: HomeCarouselProps) => {
             variant="secondary" 
             className="bg-muted border-2 hover:bg-muted/80 transition-colors z-20"
             type="button"
+            aria-label="Previous slide"
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M15 18L9 12L15 6" stroke="#983D70" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -247,6 +248,7 @@ export const HomeCarousel = ({ data, loading }: HomeCarouselProps) => {
             variant="secondary" 
             className="bg-muted border-2 hover:bg-muted/80 transition-colors z-20"
             type="button"
+            aria-label="Next slide"
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M9 18L15 12L9 6" stroke="#983D70" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />

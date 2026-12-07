@@ -602,6 +602,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
               <button
                 onClick={() => mode === 'search' && uploadInputRef.current?.click()}
                 disabled={mode !== 'search'}
+                aria-label="Upload image"
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
                   mode === 'search'
@@ -628,6 +629,8 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
               <button
                 type="button"
                 onClick={() => handleModeChange('search')}
+                aria-label="Search mode"
+                aria-pressed={mode === 'search'}
                 className={cn(
                   "rounded-full transition-all flex items-center gap-1 px-2 py-1 border h-8",
                   mode === 'search'
@@ -664,6 +667,8 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
               <button
                 type="button"
                 onClick={() => handleModeChange('recommendation')}
+                aria-label="Recommendation mode"
+                aria-pressed={mode === 'recommendation'}
                 className={cn(
                   "rounded-full transition-all flex items-center gap-1 px-2 py-1 border h-8",
                   mode === 'recommendation'
@@ -700,6 +705,8 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
               <button
                 type="button"
                 onClick={() => handleModeChange('chat')}
+                aria-label="Chat mode"
+                aria-pressed={mode === 'chat'}
                 className={cn(
                   "rounded-full transition-all flex items-center gap-1 px-2 py-1 border h-8",
                   mode === 'chat'
@@ -745,6 +752,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
               )}
               onClick={handleSubmit}
               disabled={!hasContent || isLoading}
+              aria-label={isLoading ? "Stop generation" : "Send message"}
             >
               {isLoading ? (
                 <Square className="h-4 w-4 fill-current animate-pulse" />

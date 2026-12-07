@@ -297,6 +297,7 @@ const FilterSelect: React.FC<FilterProps> = ({
     <FilterSection>
       <FilterLabel>{label}</FilterLabel>
       <Select
+        aria-label={label}
         components={{
           ...animatedComponents,
           Option: CustomOption,
