@@ -37,6 +37,7 @@ export function fetchTrendingFeed(
   perPage = 21,
   season?: string,
   year?: string,
+  signal?: AbortSignal,
 ) {
   const params = new URLSearchParams({
     page: String(page),
@@ -47,6 +48,7 @@ export function fetchTrendingFeed(
 
   return apiGet<FeedPage<AnimeSummary>>(feedUrl("/api/trending", params), {
     cacheKey: `trending:${params.toString()}`,
+    signal,
   });
 }
 

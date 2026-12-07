@@ -1,20 +1,20 @@
-import React from "react";
-import Image from "next/image";
 import { StatusIndicator } from "@/components/shared/StatusIndicator";
-import { FaStar, FaCalendarAlt, FaFire, FaTv } from "react-icons/fa";
-import { SiMyanimelist, SiAnilist } from "react-icons/si";
-import { cn } from "@/lib/utils";
+import type { AnimeSummary } from "@/lib/api";
 import { toMediaSummary } from "@/lib/media";
+import { cn } from "@/lib/utils";
+import Image from "next/image";
+import { FaCalendarAlt, FaFire, FaStar, FaTv } from "react-icons/fa";
+import { SiAnilist, SiMyanimelist } from "react-icons/si";
 
 interface WindBreakerAnimeCardProps {
-  anime: any;
+  anime: AnimeSummary;
   priority?: boolean;
 }
 
-export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
+export function WindBreakerAnimeCard({
   anime,
   priority = false,
-}) => {
+}: WindBreakerAnimeCardProps) {
   const media = toMediaSummary(anime);
   const title = media.title;
   const romajiTitle = media.romaji || "";
@@ -206,7 +206,7 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
         </div>
         {/* Genre Pills */}
         <div className="flex flex-wrap gap-1 mt-1">
-          {genres.map((genre: string, idx: number) => (
+          {genres.map((genre) => (
             <span
               key={genre}
               className={cn(
@@ -223,6 +223,6 @@ export const WindBreakerAnimeCard: React.FC<WindBreakerAnimeCardProps> = ({
       </div>
     </div>
   );
-};
+}
 
 export default WindBreakerAnimeCard;

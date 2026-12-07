@@ -1,46 +1,43 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
 import { WindBreakerAnimeCard } from "@/components/cards/TrendingAnimeCard";
 import { AppSelect } from "@/components/ui/app-select";
-import { fetchTrendingFeed } from "@/lib/api";
-import { currentSeason, currentYear } from "@/lib/calendar";
+import { useTrendingFeed } from "@/hooks/useTrendingFeed";
+import { currentSeason, currentYear, type Season } from "@/lib/calendar";
 import { ArrowLeft, ArrowRight, Calendar, TrendingUp } from "lucide-react";
+import { useMemo, useState } from "react";
+
+const SEASONS: Season[] = ["WINTER", "SPRING", "SUMMER", "FALL"];
+const PER_PAGE = 21;
+const FIRST_TRENDING_YEAR = 1978;
+
+function formatSeason(season: Season) {
+  return season.charAt(0) + season.slice(1).toLowerCase();
+}
 
 export default function TrendingAnimePage() {
-  const [animeList, setAnimeList] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const now = new Date();
   const thisYear = currentYear(now);
-  const [season, setSeason] = useState<string>(currentSeason(now));
-  const [selectedYear, setSelectedYear] = useState<string>(thisYear.toString());
-  const [page, setPage] = useState(1);
-  const perPage = 21;
-
-  const seasons = ["WINTER", "SPRING", "SUMMER", "FALL"];
-
-  const years = Array.from(
-    { length: thisYear - 1978 },
-    (_, i) => (thisYear - i).toString()
+  const [season, setSeason] = useState<Season>(() => currentSeason(now));
+  const [selectedYear, setSelectedYear] = useState(() =>
+    thisYear.toString(),
   );
+  const [page, setPage] = useState(1);
 
-  const fetchSeasonalAnime = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchTrendingFeed(page, perPage, season, selectedYear);
+  const { animeList, loading } = useTrendingFeed({
+    page,
+    perPage: PER_PAGE,
+    season,
+    year: selectedYear,
+  });
 
-      setAnimeList(data.data || []);
-    } catch (error) {
-      setAnimeList([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchSeasonalAnime();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [season, selectedYear, page]);
+  const years = useMemo(
+    () =>
+      Array.from({ length: thisYear - FIRST_TRENDING_YEAR }, (_, index) =>
+        (thisYear - index).toString(),
+      ),
+    [thisYear],
+  );
 
   return (
     <div className="mt-16 max-w-8xl mx-auto px-3 sm:px-4 md:px-0">
@@ -50,30 +47,32 @@ export default function TrendingAnimePage() {
             <TrendingUp className="hidden h-5 w-5 text-primary lg:block" />
             <h2 className="text-lg font-semibold lg:text-xl">
               <span className="lg:hidden">
-                {season.charAt(0) + season.slice(1).toLowerCase()} {selectedYear} Anime
+                {formatSeason(season)} {selectedYear} Anime
               </span>
               <span className="hidden lg:inline">
-                Trending Anime from {selectedYear} in {season.charAt(0) + season.slice(1).toLowerCase()}
+                Trending Anime from {selectedYear} in {formatSeason(season)}
               </span>
             </h2>
           </div>
 
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
             <div className="grid w-full grid-cols-4 gap-1 rounded-md bg-muted/50 p-1 sm:flex sm:w-auto">
-              {seasons.map((s) => (
+              {SEASONS.map((option) => (
                 <button
-                  key={s}
+                  key={option}
+                  type="button"
+                  aria-pressed={season === option}
                   onClick={() => {
-                    setSeason(s);
+                    setSeason(option);
                     setPage(1);
                   }}
                   className={`flex-1 rounded-md px-2 py-1.5 text-sm font-medium transition-colors sm:flex-none md:px-3 ${
-                    season === s
+                    season === option
                       ? "border-2 bg-background text-foreground"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {s.charAt(0) + s.slice(1).toLowerCase()}
+                  {formatSeason(option)}
                 </button>
               ))}
             </div>
@@ -97,8 +96,8 @@ export default function TrendingAnimePage() {
       <div>
         {loading ? (
           <div className="grid grid-cols-1 gap-4 animate-pulse lg:grid-cols-2 lg:gap-6 xl:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="bg-muted h-96 rounded-lg" />
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div key={index} className="bg-muted h-96 rounded-lg" />
             ))}
           </div>
         ) : animeList.length > 0 ? (
@@ -114,8 +113,12 @@ export default function TrendingAnimePage() {
         ) : (
           <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
             <Calendar className="h-12 w-12 mb-4 opacity-40" />
-            <p className="text-lg font-medium">No anime found for {season.charAt(0) + season.slice(1).toLowerCase()} {selectedYear}.</p>
-            <p className="text-sm mt-2">Try selecting a different season or year.</p>
+            <p className="text-lg font-medium">
+              No anime found for {formatSeason(season)} {selectedYear}.
+            </p>
+            <p className="text-sm mt-2">
+              Try selecting a different season or year.
+            </p>
           </div>
         )}
       </div>
@@ -124,6 +127,7 @@ export default function TrendingAnimePage() {
         <div className="flex justify-end items-center mt-8">
           <div className="flex items-center bg-muted/30 rounded-md overflow-hidden">
             <button
+              type="button"
               onClick={() => setPage(Math.max(1, page - 1))}
               disabled={page === 1}
               className="flex items-center justify-center p-2 text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
@@ -131,10 +135,9 @@ export default function TrendingAnimePage() {
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <div className="px-4 py-2 text-sm font-medium">
-              {page}
-            </div>
+            <div className="px-4 py-2 text-sm font-medium">{page}</div>
             <button
+              type="button"
               onClick={() => setPage(page + 1)}
               className="flex items-center justify-center p-2 text-muted-foreground hover:text-foreground transition-colors"
               aria-label="Next page"
