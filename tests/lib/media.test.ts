@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { toMediaSummary } from "@/lib/media";
+import { toMediaSummary, topRated } from "@/lib/media";
 
 describe("media summary", () => {
   test("reads object and string titles", () => {
@@ -58,5 +58,26 @@ describe("media summary", () => {
   test("does not invent an id", () => {
     expect(toMediaSummary({ title: "No id" }).id).toBeUndefined();
     expect(toMediaSummary({ title: "No id" }).href).toBeUndefined();
+  });
+});
+
+describe("topRated", () => {
+  test("sorts a copy by rating and applies the limit", () => {
+    const items = [
+      { id: 1, rating: 70 },
+      { id: 2, rating: 95 },
+      { id: 3, rating: null },
+      { id: 4, rating: 85 },
+    ];
+
+    expect(topRated(items, 2).map((item) => item.id)).toEqual([2, 4]);
+    expect(items.map((item) => item.id)).toEqual([1, 2, 3, 4]);
+  });
+
+  test("treats missing ratings as zero", () => {
+    expect(
+      topRated([{ id: 1 }, { id: 2, rating: 1 }], 2).map((item) => item.id),
+    ).toEqual([2, 1]);
+    expect(topRated([], 5)).toEqual([]);
   });
 });
