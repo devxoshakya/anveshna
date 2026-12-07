@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 // Types
 export interface AiChatMessage {
@@ -104,6 +104,10 @@ export interface AnimeRecommendation {
   coverHash: string;
   rating: number;
   type: string;
+  color?: string;
+  releaseDate?: string;
+  seasonYear?: number;
+  startDate?: { year?: number };
 }
 
 export interface AnimeRecommendationResult {
@@ -121,6 +125,50 @@ const getApiUrl = () => {
   }
   return url.endsWith('/') ? url.slice(0, -1) : url;
 };
+
+async function readStreamingText(
+  response: Response,
+  onChunk?: (chunk: string) => void,
+): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) {
+    throw new Error('Response body is not readable');
+  }
+
+  const decoder = new TextDecoder();
+  let fullText = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    const chunk = decoder.decode(value, { stream: true });
+    fullText += chunk;
+    onChunk?.(chunk);
+  }
+
+  return fullText;
+}
+
+async function requestAnimeIdentification(
+  formData: FormData,
+): Promise<AnimeIdentificationResult> {
+  const response = await fetch(`${getApiUrl()}/identify-anime`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to identify anime: ${response.statusText}`);
+  }
+
+  const data: AnimeIdentificationResult = await response.json();
+  if (!data.success) {
+    throw new Error(data.error || 'Failed to identify anime');
+  }
+
+  return data;
+}
 
 /**
  * Hook for AI chat/text generation
@@ -164,41 +212,7 @@ export const useAiChat = () => {
         throw new Error(`Failed to generate text: ${response.statusText}`);
       }
 
-      // Handle streaming response
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      let fullText = '';
-
-      if (!reader) {
-        throw new Error('Response body is not readable');
-      }
-
-      console.log('[Streaming] Starting to read chunks...');
-      let chunkCount = 0;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        
-        if (done) {
-          console.log(`[Streaming] Complete! Received ${chunkCount} chunks, total length: ${fullText.length}`);
-          break;
-        }
-
-        const chunk = decoder.decode(value, { stream: true });
-        fullText += chunk;
-        chunkCount++;
-        
-        if (chunkCount <= 5 || chunkCount % 10 === 0) {
-          console.log(`[Streaming] Chunk ${chunkCount}: "${chunk.substring(0, 50)}..."`);
-        }
-        
-        // Call the callback for real-time updates
-        if (onChunk) {
-          onChunk(chunk);
-        }
-      }
-
-      return fullText;
+      return await readStreamingText(response, onChunk);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to generate text';
       setError(errorMessage);
@@ -232,56 +246,37 @@ export const useAiChat = () => {
     setStreamingMessageId(aiMessageId);
 
     try {
-      // Stream the AI response
       let fullResponse = '';
       let lastUpdateTime = Date.now();
       const UPDATE_INTERVAL = 50; // Update UI every 50ms minimum
-      let updateCount = 0;
-      
-      console.log('[sendMessage] Starting to generate text...');
-      
+
+      const updateAssistantMessage = (content: string) => {
+        setMessages((prev) => {
+          const newMessages = [...prev];
+          const lastIndex = newMessages.length - 1;
+          if (lastIndex >= 0 && newMessages[lastIndex].role === 'assistant') {
+            newMessages[lastIndex] = {
+              ...newMessages[lastIndex],
+              content,
+            };
+          }
+          return newMessages;
+        });
+      };
+
       await generateText(content, (chunk) => {
         fullResponse += chunk;
-        
+
         const now = Date.now();
-        // Throttle updates to avoid too many re-renders while still showing streaming
+        // Throttle re-renders while still showing the stream.
         if (now - lastUpdateTime >= UPDATE_INTERVAL) {
           lastUpdateTime = now;
-          updateCount++;
-          
-          if (updateCount <= 5 || updateCount % 5 === 0) {
-            console.log(`[sendMessage] Update ${updateCount}: ${fullResponse.length} chars`);
-          }
-          
-          // Update the AI message in real-time
-          setMessages((prev) => {
-            const newMessages = [...prev];
-            const lastIndex = newMessages.length - 1;
-            if (lastIndex >= 0 && newMessages[lastIndex].role === 'assistant') {
-              newMessages[lastIndex] = {
-                ...newMessages[lastIndex],
-                content: fullResponse,
-              };
-            }
-            return newMessages;
-          });
+          updateAssistantMessage(fullResponse);
         }
       });
-
-      console.log(`[sendMessage] Complete! Total updates: ${updateCount}, final length: ${fullResponse.length}`);
 
       // Final update to ensure all content is shown
-      setMessages((prev) => {
-        const newMessages = [...prev];
-        const lastIndex = newMessages.length - 1;
-        if (lastIndex >= 0 && newMessages[lastIndex].role === 'assistant') {
-          newMessages[lastIndex] = {
-            ...newMessages[lastIndex],
-            content: fullResponse,
-          };
-        }
-        return newMessages;
-      });
+      updateAssistantMessage(fullResponse);
 
       setStreamingMessageId(null);
       return fullResponse;
@@ -349,26 +344,10 @@ export const useAnimeIdentification = () => {
     setResult(null);
 
     try {
-      const apiUrl = getApiUrl();
-      
-      // Create FormData for file upload
       const formData = new FormData();
       formData.append('image', imageFile);
 
-      const response = await fetch(`${apiUrl}/identify-anime`, {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to identify anime: ${response.statusText}`);
-      }
-
-      const data: AnimeIdentificationResult = await response.json();
-      
-      if (!data.success) {
-        throw new Error(data.error || 'Failed to identify anime');
-      }
+      const data = await requestAnimeIdentification(formData);
 
       setResult(data);
       return data;
@@ -508,29 +487,7 @@ export const generateAiText = async (
       throw new Error(`Failed to generate text: ${response.statusText}`);
     }
 
-    // Handle streaming response
-    const reader = response.body?.getReader();
-    const decoder = new TextDecoder();
-    let fullText = '';
-
-    if (!reader) {
-      throw new Error('Response body is not readable');
-    }
-
-    while (true) {
-      const { done, value } = await reader.read();
-      
-      if (done) break;
-
-      const chunk = decoder.decode(value, { stream: true });
-      fullText += chunk;
-      
-      if (onChunk) {
-        onChunk(chunk);
-      }
-    }
-
-    return fullText;
+    return await readStreamingText(response, onChunk);
   } catch (err) {
     console.error('Error generating AI text:', err);
     throw err;
@@ -542,27 +499,10 @@ export const generateAiText = async (
  */
 export const identifyAnimeFromImage = async (imageFile: File): Promise<AnimeIdentificationResult> => {
   try {
-    const apiUrl = getApiUrl();
-    
     const formData = new FormData();
     formData.append('image', imageFile);
 
-    const response = await fetch(`${apiUrl}/identify-anime`, {
-      method: 'POST',
-      body: formData,
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to identify anime: ${response.statusText}`);
-    }
-
-    const data: AnimeIdentificationResult = await response.json();
-    
-    if (!data.success) {
-      throw new Error(data.error || 'Failed to identify anime');
-    }
-
-    return data;
+    return await requestAnimeIdentification(formData);
   } catch (err) {
     console.error('Error identifying anime:', err);
     throw err;
