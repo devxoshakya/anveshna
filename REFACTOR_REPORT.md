@@ -2,10 +2,10 @@
 
 | | |
 | --- | --- |
-| Date | 2026-12-06 |
+| Date | 2026-12-07 |
 | Branch | `refactor/scalable-architecture` (from `arch/scalability-review`, never merged to `main`) |
-| Commits | `3e14569` plan · `72dde71` stageshow · `5ef0a4a` landing · `e98b260` app-wide dead code |
-| Scope | `components/landing`, `components/stageshow`, approved app-wide dead surface |
+| Commits | `3e14569` plan · `72dde71` stageshow · `5ef0a4a` landing · `e98b260` app-wide dead code · `aedd6f5` home · `6b1cea9` history · `26813bc` trending · `217bf87` search · `48374a7` chat · `0e91457` watch · `8eb3733` chat recommendations |
+| Scope | landing/stageshow, app-wide dead surface, then every app route page |
 
 ## Results at a glance
 
@@ -18,7 +18,43 @@
 | Stageshow kit files | 155 | 37 |
 | Landing CSS selectors not found in source | 33 | 0 |
 | Unreachable app/components/hooks/lib files | 19 | 0 (only config files remain) |
-| Diff since baseline | — | 171 files, +1,160 / −8,607 |
+| Page refactor slice | — | 33 files, +1,685 / −1,838 |
+| Diff since baseline | — | 205 files, +3,001 / −10,445 |
+
+## Page-by-page refactor
+
+Each route was refactored against the same rule: move state, fetching, and
+URL/history synchronization into a hook; keep the page as a composition root;
+leave markup, classes, and CSS untouched.
+
+| Route | Page before → after | New owner(s) |
+| --- | --- | --- |
+| `/home` | 392 → 89 lines | `useHomeFeed`, `useHomeTab`, `useWindowWidth`, `home-layout`, `home-anime-grid` |
+| `/history` | 247 → 135 lines | `useWatchHistory`, `HistoryCard` |
+| `/trending` | page wrapper + 149-line client component | `useTrendingFeed`; seasonal state typed |
+| `/search` | 295 → 104 lines | `useSearchState`, `useSearchResults`; `SearchFilter` now takes one filter object |
+| `/chat` | 206 → 51 lines | `useChatController`; shared `types/chat`; typed recommendation rendering |
+| `/watch/[id]` | 365 → 145 lines | `useWatchRoute`, `useWatchAnime`, `useWatchSession` |
+
+### Behavior-adjacent fixes made during extraction
+
+- **Search URL sync:** filter changes now build the URL from the next filtered
+  state, so the address bar no longer lags one selection behind. Reset writes
+  defaults instead of the previous filter state.
+- **Chat attachments:** preview object URLs are memoized and revoked; they were
+  previously recreated on every render and never released.
+- **Recommendations:** ranking sorts a copy instead of mutating the API result;
+  `ChatMessages` and `SearchResultCard` use one `topRated` helper.
+- **Home:** removed unused watched-episode state/effect and duplicate resize
+  listeners; carousel autoplay no longer stacks intervals.
+- **Trending/history/watch:** replaced ad-hoc `any`/local structural types with
+  the shared `AnimeSummary`/`AnimeDetail` types where the page owns data.
+
+### Deliberately unchanged
+
+`/watch` hub, `/about`, `/privacy-policy`, `/dmca-policy`, and the `/trending`
+metadata wrapper are already thin content or metadata shells. They were left
+byte-for-byte except where a shared component changed underneath them.
 
 ## Structural improvements
 
@@ -123,9 +159,11 @@ Kept: `Stage`, `Window`, `Text`, `Avatar`, `Row`, `Kbd`, `Field`, `Badge`,
 - `bun test` after each phase — 46 pass / 0 fail, 138 expectations.
 - `bun run build` after each phase — 15 routes, including static `/` and
   dynamic `/watch/[id]`.
-- Production `next start` smoke test: `/`, `/about`, `/privacy-policy`,
-  `/dmca-policy`, `/trending`, `/search`, `/home`, `/chat`, `/history`,
-  `/watch`, `/watch/154587`, `/robots.txt`, `/sitemap.xml` all returned 200.
+- Production `next start` smoke test after the page refactor: `/`, `/home`,
+  `/search`, `/trending`, `/history`, `/chat`, `/watch`, `/about`,
+  `/privacy-policy`, `/dmca-policy`, and `/watch/1?ep=1` all returned 200 with
+  the expected titles. The same pass before the page refactor covered
+  `/watch/154587`, `/robots.txt`, and `/sitemap.xml`.
 - Landing HTML contained all five stage markers (`hw-window`, `ai-stage`,
   `watch-stage`, `continue-stage`, `tonight-stage`).
 - CSS usage scan: 0 unreferenced selectors across all six landing stylesheets
@@ -143,9 +181,12 @@ Kept: `Stage`, `Window`, `Text`, `Avatar`, `Row`, `Kbd`, `Field`, `Badge`,
   preservation, TypeScript, build, and production HTML — not screenshots.
 - **No lint command.** The repo has no ESLint/Biome/Prettier tooling; `tsc` and
   the Next production build are the static gates.
-- **Deferred high-risk files:** `watch/video/Player.tsx` (854), `ui/ai-prompt-box.tsx`
-  (762), `hooks/useAi.ts` (570), `layout/SearchFilter.tsx` (451). They are
-  outside the stage priority and have no current defect.
+- **Deferred high-risk files:** `watch/video/Player.tsx` (854),
+  `ui/ai-prompt-box.tsx` (762), `watch/EpisodeList.tsx` (417), and
+  `watch/WatchAnimeData.tsx` (334). They were not split because they carry
+  playback, iframe, or layout logic with no visual-regression coverage.
+  `layout/SearchFilter.tsx` and `hooks/useAi.ts` were cleaned and reused but
+  are still large (407 / ~500 lines).
 - **`landing.css` is still 3,009 lines.** A future split should land with
   screenshot regression coverage.
 - **Both `motion` and `framer-motion` remain installed.** `motion/react` is
