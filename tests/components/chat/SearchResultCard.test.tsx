@@ -78,6 +78,30 @@ describe("SearchResultCard", () => {
     expect(container.querySelector("iframe")).toBeNull();
   });
 
+  test("falls back to an icon when the image fails", () => {
+    const { container } = render(<SearchResultCard result={result} />);
+    const image = screen.getByAltText("Frieren");
+
+    fireEvent.error(image);
+
+    expect(screen.queryByAltText("Frieren")).toBeNull();
+    expect(container.querySelector("svg")).toBeTruthy();
+  });
+
+  test("closes the trailer overlay without closing from its content", () => {
+    const { container } = render(<SearchResultCard result={result} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /watch trailer/i }));
+    const content = container.querySelector("iframe")?.parentElement;
+    expect(content).toBeTruthy();
+
+    fireEvent.click(content!);
+    expect(container.querySelector("iframe")).toBeTruthy();
+
+    fireEvent.click(content!.parentElement!);
+    expect(container.querySelector("iframe")).toBeNull();
+  });
+
   test("falls back to an icon without a banner image", () => {
     render(
       <SearchResultCard
