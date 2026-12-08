@@ -200,14 +200,7 @@ interface PromptInputContextType {
   onSubmit?: () => void;
   disabled?: boolean;
 }
-const PromptInputContext = React.createContext<PromptInputContextType>({
-  isLoading: false,
-  value: "",
-  setValue: () => {},
-  maxHeight: 240,
-  onSubmit: undefined,
-  disabled: false,
-});
+const PromptInputContext = React.createContext<PromptInputContextType | null>(null);
 function usePromptInput() {
   const context = React.useContext(PromptInputContext);
   if (!context) throw new Error("usePromptInput must be used within a PromptInput");
@@ -216,8 +209,8 @@ function usePromptInput() {
 
 interface PromptInputProps {
   isLoading?: boolean;
-  value?: string;
-  onValueChange?: (value: string) => void;
+  value: string;
+  onValueChange: (value: string) => void;
   maxHeight?: number | string;
   onSubmit?: () => void;
   children: React.ReactNode;
@@ -244,18 +237,13 @@ const PromptInput = React.forwardRef<HTMLDivElement, PromptInputProps>(
     },
     ref
   ) => {
-    const [internalValue, setInternalValue] = React.useState(value || "");
-    const handleChange = (newValue: string) => {
-      setInternalValue(newValue);
-      onValueChange?.(newValue);
-    };
     return (
       <TooltipProvider>
         <PromptInputContext.Provider
           value={{
             isLoading,
-            value: value ?? internalValue,
-            setValue: onValueChange ?? handleChange,
+            value,
+            setValue: onValueChange,
             maxHeight,
             onSubmit,
             disabled,
@@ -401,7 +389,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
 
   const isImageFile = (file: File) => file.type.startsWith("image/");
 
-  const processFile = (file: File) => {
+  const processFile = React.useCallback((file: File) => {
     // Only allow file uploads in search mode
     if (mode !== 'search') {
       console.log("File uploads are only available in Search mode");
@@ -419,7 +407,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
     const reader = new FileReader();
     reader.onload = (e) => setFilePreviews({ [file.name]: e.target?.result as string });
     reader.readAsDataURL(file);
-  };
+  }, [mode]);
 
   const handleDragOver = React.useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -437,7 +425,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
     const files = Array.from(e.dataTransfer.files);
     const imageFiles = files.filter((file) => isImageFile(file));
     if (imageFiles.length > 0) processFile(imageFiles[0]);
-  }, []);
+  }, [processFile]);
 
   const handleRemoveFile = (index: number) => {
     const fileToRemove = files[index];
@@ -460,7 +448,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
         }
       }
     }
-  }, []);
+  }, [processFile]);
 
   React.useEffect(() => {
     document.addEventListener("paste", handlePaste);
@@ -602,6 +590,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
               <button
                 onClick={() => mode === 'search' && uploadInputRef.current?.click()}
                 disabled={mode !== 'search'}
+                aria-label="Upload image"
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
                   mode === 'search'
@@ -628,6 +617,8 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
               <button
                 type="button"
                 onClick={() => handleModeChange('search')}
+                aria-label="Search mode"
+                aria-pressed={mode === 'search'}
                 className={cn(
                   "rounded-full transition-all flex items-center gap-1 px-2 py-1 border h-8",
                   mode === 'search'
@@ -664,6 +655,8 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
               <button
                 type="button"
                 onClick={() => handleModeChange('recommendation')}
+                aria-label="Recommendation mode"
+                aria-pressed={mode === 'recommendation'}
                 className={cn(
                   "rounded-full transition-all flex items-center gap-1 px-2 py-1 border h-8",
                   mode === 'recommendation'
@@ -700,6 +693,8 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
               <button
                 type="button"
                 onClick={() => handleModeChange('chat')}
+                aria-label="Chat mode"
+                aria-pressed={mode === 'chat'}
                 className={cn(
                   "rounded-full transition-all flex items-center gap-1 px-2 py-1 border h-8",
                   mode === 'chat'
@@ -745,6 +740,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
               )}
               onClick={handleSubmit}
               disabled={!hasContent || isLoading}
+              aria-label={isLoading ? "Stop generation" : "Send message"}
             >
               {isLoading ? (
                 <Square className="h-4 w-4 fill-current animate-pulse" />

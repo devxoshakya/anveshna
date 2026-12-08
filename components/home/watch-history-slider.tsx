@@ -1,38 +1,23 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
-import { X, Play } from "lucide-react";
+import { useWatchHistory } from "@/hooks/useWatchHistory";
+import { useWindowWidth } from "@/hooks/useWindowWidth";
+import { cn } from "@/lib/utils";
+import { Play, X } from "lucide-react";
 import Image from "next/image";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { FreeMode, Autoplay, Keyboard } from "swiper/modules";
+import { useMemo } from "react";
 import "swiper/css";
 import "swiper/css/free-mode";
-import { cn } from "@/lib/utils";
-import {
-  readWatchHistoryEntries,
-  removeWatchHistoryItem,
-  type WatchHistoryEntry,
-} from "@/lib/watch-history";
+import { Autoplay, FreeMode, Keyboard } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
 
-// Helper function to calculate progress percentage
-const calculateProgress = (current: string, total: string): number => {
-  const currentSeconds = convertTimeToSeconds(current);
-  const totalSeconds = convertTimeToSeconds(total);
-
-  return totalSeconds > 0 ? (currentSeconds / totalSeconds) * 100 : 0;
-};
-
-// Helper function to convert time format (MM:SS) to seconds
-const convertTimeToSeconds = (time: string): number => {
-  if (!time) return 0;
-
-  const parts = time.split(":");
-  if (parts.length === 2) {
-    const minutes = parseInt(parts[0], 10);
-    const seconds = parseInt(parts[1], 10);
-    return minutes * 60 + seconds;
-  }
-  return 0;
+// Convert seconds to MM:SS format
+const formatTime = (seconds: number): string => {
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins.toString().padStart(2, "0")}:${secs
+    .toString()
+    .padStart(2, "0")}`;
 };
 
 // Helper function to calculate slides per view based on window width
@@ -45,44 +30,8 @@ const calculateSlidesPerView = (windowWidth: number): number => {
 };
 
 export default function WatchHistorySlider() {
-  const [watchHistoryItems, setWatchHistoryItems] = useState<
-    WatchHistoryEntry[]
-  >([]);
-  const [windowWidth, setWindowWidth] = useState<number>(0);
-
-  // Initialize window width and history on client side
-  useEffect(() => {
-    setWindowWidth(window.innerWidth);
-    setWatchHistoryItems(readWatchHistoryEntries());
-  }, []);
-
-  // Handle window resize
-  useEffect(() => {
-    const handleResize = () => {
-      setWindowWidth(window.innerWidth);
-    };
-    
-    const debouncedResize = setTimeout(handleResize, 200);
-    window.addEventListener('resize', handleResize);
-    
-    return () => {
-      clearTimeout(debouncedResize);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, []);
-
-  // Handle removing item from watch history
-  const handleRemoveItem = (animeId: string) => {
-    removeWatchHistoryItem(animeId);
-    setWatchHistoryItems(readWatchHistoryEntries());
-  };
-
-  // Convert seconds to MM:SS format
-  const formatTime = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
+  const { entries: watchHistoryItems, removeEntry } = useWatchHistory();
+  const windowWidth = useWindowWidth(0);
 
   // Swiper settings
   const swiperSettings = useMemo(
@@ -141,10 +90,12 @@ export default function WatchHistorySlider() {
 
                   {/* Close button - visible only on hover */}
                   <button
+                    type="button"
+                    aria-label="Remove from watch history"
                     className="absolute top-2 right-2 bg-background/80 border border-border rounded-md p-1 text-foreground 
                       hover:bg-primary hover:text-primary-foreground transition-all duration-200 
                       opacity-0 group-hover:opacity-100 z-10"
-                    onClick={() => handleRemoveItem(item.animeId)}
+                    onClick={() => removeEntry(item.animeId)}
                   >
                     <X className="w-4 h-4" />
                   </button>

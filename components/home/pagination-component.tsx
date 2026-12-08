@@ -1,19 +1,17 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
-import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+import { ChevronLeft, ChevronRight } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 
 interface PaginationProps {
   totalPages: number
   initialPage?: number
   onPageChange?: (page: number) => void
-  tabs?: string[]
+  tabs?: readonly string[]
   initialTab?: string
   onTabChange?: (tab: string) => void
-  setCategory?: (category: string) => void
-  setPage?: (page: number) => void
 }
 
 export default function PaginationComponent({
@@ -23,8 +21,6 @@ export default function PaginationComponent({
   tabs = ["TRENDING", "POPULAR", "TOP RATED"],
   initialTab = "TOP RATED",
   onTabChange,
-  setCategory,
-  setPage,
 }: PaginationProps) {
   const [currentPage, setCurrentPage] = useState(initialPage)
   const [activeTab, setActiveTab] = useState(initialTab)
@@ -62,13 +58,11 @@ export default function PaginationComponent({
   const handlePageChange = (page: number) => {
     if (page < 1 || page > totalPages) return
     setCurrentPage(page)
-    setPage?.(page)
     onPageChange?.(page)
   }
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab)
-    setCategory?.(tab)
     onTabChange?.(tab)
   }
 
@@ -84,6 +78,7 @@ export default function PaginationComponent({
         {tabs.map((tab) => (
           <button
             key={tab}
+            type="button"
             onClick={() => handleTabChange(tab)}
             data-state={activeTab === tab ? "active" : "inactive"}
             className={cn(
@@ -102,6 +97,7 @@ export default function PaginationComponent({
         <Button
           variant="outline"
           size="icon"
+          type="button"
           onClick={() => handlePageChange(currentPage - 1)}
           disabled={currentPage === 1}
           className="border-1 shadow-xs md:h-10 h-8 hover:bg-muted transition-all duration-200"
@@ -117,6 +113,7 @@ export default function PaginationComponent({
         <Button
           variant="outline"
           size="icon"
+          type="button"
           onClick={() => handlePageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
           className="border-1 shadow-xs md:h-10 h-8 hover:bg-muted transition-all duration-200"

@@ -352,6 +352,7 @@ export const EpisodeList: React.FC<Props> = ({
 
         <button
           onClick={toggleLayoutPreference}
+          aria-label="Change episode layout"
           className="bg-secondary border border-border px-2 py-1.5 mr-2 cursor-pointer text-foreground rounded-sm transition-colors hover:bg-muted focus:bg-muted active:bg-muted"
         >
           {displayMode === 'list' && <FaThList />}

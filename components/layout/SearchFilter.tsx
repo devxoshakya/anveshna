@@ -1,23 +1,20 @@
 "use client";
-import React, { useState, useEffect } from 'react';
-import styled from 'styled-components';
-import Select, { components } from 'react-select';
-import makeAnimated from 'react-select/animated';
 import {
-  FaCheckCircle,
-  FaTrashAlt,
-} from 'react-icons/fa';
-import {
-  Option,
-  FilterProps,
-  genreOptions,
   anyOption,
-  yearOptions,
-  seasonOptions,
+  FilterProps,
   formatOptions,
-  statusOptions,
+  genreOptions,
+  seasonOptions,
   sortOptions,
-} from '@/hooks/useFilters';
+  statusOptions,
+  yearOptions,
+} from "@/hooks/useFilters";
+import type { SearchFiltersState } from "@/hooks/useSearchState";
+import React from "react";
+import { FaCheckCircle, FaTrashAlt } from "react-icons/fa";
+import Select, { components } from "react-select";
+import makeAnimated from "react-select/animated";
+import styled from "styled-components";
 
 interface StateProps {
   data: {
@@ -272,6 +269,23 @@ const ButtonContainer = styled.div`
 
 const animatedComponents = makeAnimated();
 
+const CustomOption = (props: any) => {
+  return (
+    <components.Option {...props}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
+        <span>{props.data.label}</span>
+        {props.isSelected && <FaCheckCircle style={{ marginLeft: "10px" }} />}
+      </div>
+    </components.Option>
+  );
+};
+
 const FilterSelect: React.FC<FilterProps> = ({
   label,
   options,
@@ -279,30 +293,11 @@ const FilterSelect: React.FC<FilterProps> = ({
   value,
   isMulti = false,
 }) => {
-  //Add Check Circle to clicked option
-  const CustomOption = (props: any) => {
-    return (
-      <components.Option {...props}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <span>{props.data.label}</span>
-          {props.isSelected && <FaCheckCircle style={{ marginLeft: '10px' }} />}
-        </div>
-      </components.Option>
-    );
-  };
-  
   return (
     <FilterSection>
-      <FilterLabel>
-        {label}
-      </FilterLabel>
+      <FilterLabel>{label}</FilterLabel>
       <Select
+        aria-label={label}
         components={{
           ...animatedComponents,
           Option: CustomOption,
@@ -312,137 +307,99 @@ const FilterSelect: React.FC<FilterProps> = ({
         options={options}
         onChange={onChange}
         value={value}
-        placeholder='Any'
+        placeholder="Any"
         styles={selectStyles}
         isSearchable={false}
-        className='w-32 md:w-auto'  
+        className="w-32 md:w-auto"
       />
     </FilterSection>
   );
 };
 
-export const SearchFilters: React.FC<{
-  selectedGenres: Option[];
-  setSelectedGenres: React.Dispatch<React.SetStateAction<Option[]>>;
-  selectedYear: Option;
-  setSelectedYear: React.Dispatch<React.SetStateAction<Option>>;
-  selectedSeason: Option;
-  setSelectedSeason: React.Dispatch<React.SetStateAction<Option>>;
-  selectedFormat: Option;
-  setSelectedFormat: React.Dispatch<React.SetStateAction<Option>>;
-  selectedStatus: Option;
-  setSelectedStatus: React.Dispatch<React.SetStateAction<Option>>;
-  selectedSort: Option;
-  setSelectedSort: React.Dispatch<React.SetStateAction<Option>>;
-  updateSearchParams: () => void; // Added prop for updating search params
-}> = ({
-  selectedGenres,
-  setSelectedGenres,
-  selectedYear,
-  setSelectedYear,
-  selectedSeason,
-  setSelectedSeason,
-  selectedFormat,
-  setSelectedFormat,
-  selectedStatus,
-  setSelectedStatus,
-  selectedSort,
-  setSelectedSort,
-  updateSearchParams,
+interface SearchFiltersProps {
+  filters: SearchFiltersState;
+  onChange: <K extends keyof SearchFiltersState>(
+    key: K,
+    value: SearchFiltersState[K],
+  ) => void;
+  onReset: () => void;
+}
+
+export const SearchFilters: React.FC<SearchFiltersProps> = ({
+  filters,
+  onChange,
+  onReset,
 }) => {
-  // State to track if any filter is changed from its default value
-  const [filtersChanged, setFiltersChanged] = useState(false);
-
-  const handleResetFilters = () => {
-    setSelectedGenres([]);
-    setSelectedYear(anyOption);
-    setSelectedSeason(anyOption);
-    setSelectedFormat(anyOption);
-    setSelectedStatus(anyOption);
-    setSelectedSort({ value: 'POPULARITY_DESC', label: 'Popularity' });
-    updateSearchParams(); // Also reset URL parameters
-  };
-
-  useEffect(() => {
-    const hasFiltersChanged = 
-    
-      selectedGenres.length > 0 || // Check if any genres are selected
-      selectedYear.value !== anyOption.value || // Check if year is not "Any"
-      selectedSeason.value !== anyOption.value || // Same for season, type, status...
-      selectedFormat.value !== anyOption.value ||
-      selectedStatus.value !== anyOption.value ||
-      selectedSort.value !== 'POPULARITY_DESC'; // Check if sort criteria is not "Popularity"
-
-    setFiltersChanged(hasFiltersChanged);
-  }, [
-    selectedGenres,
-    selectedYear,
-    selectedSeason,
-    selectedFormat,
-    selectedStatus,
-    selectedSort,
-  ]);
-
-  const handleChange =
-    (
-      setter:
-        | React.Dispatch<React.SetStateAction<Option[]>>
-        | React.Dispatch<React.SetStateAction<Option>>
-    ) =>
-    (
-      newValue: React.SetStateAction<Option[]> &
-        React.SetStateAction<Option>
-    ) => {
-      setter(newValue);
-      updateSearchParams();
-    };
+  const filtersChanged =
+    filters.genres.length > 0 ||
+    filters.year.value !== anyOption.value ||
+    filters.season.value !== anyOption.value ||
+    filters.format.value !== anyOption.value ||
+    filters.status.value !== anyOption.value ||
+    filters.sort.value !== "POPULARITY_DESC";
 
   return (
     <FiltersWrapper>
       <div>
         <FiltersContainer>
           <FilterSelect
-            label='Genres'
+            label="Genres"
             options={genreOptions}
             isMulti
-            onChange={handleChange(setSelectedGenres)}
-            value={selectedGenres}
+            onChange={(value) =>
+              onChange("genres", value as SearchFiltersState["genres"])
+            }
+            value={filters.genres}
           />
           <FilterSelect
-            label='Year'
+            label="Year"
             options={yearOptions()}
-            onChange={handleChange(setSelectedYear)}
-            value={selectedYear}
+            onChange={(value) =>
+              onChange("year", value as SearchFiltersState["year"])
+            }
+            value={filters.year}
           />
           <FilterSelect
-            label='Season'
+            label="Season"
             options={seasonOptions}
-            onChange={handleChange(setSelectedSeason)}
-            value={selectedSeason}
+            onChange={(value) =>
+              onChange("season", value as SearchFiltersState["season"])
+            }
+            value={filters.season}
           />
           <FilterSelect
-            label='Type'
+            label="Type"
             options={formatOptions}
-            onChange={handleChange(setSelectedFormat)}
-            value={selectedFormat}
+            onChange={(value) =>
+              onChange("format", value as SearchFiltersState["format"])
+            }
+            value={filters.format}
           />
           <FilterSelect
-            label='Status'
+            label="Status"
             options={statusOptions}
-            onChange={handleChange(setSelectedStatus)}
-            value={selectedStatus}
+            onChange={(value) =>
+              onChange("status", value as SearchFiltersState["status"])
+            }
+            value={filters.status}
           />
           <FilterSelect
-            label='Sort By'
+            label="Sort By"
             options={sortOptions}
-            onChange={handleChange(setSelectedSort)}
-            value={selectedSort}
+            onChange={(value) =>
+              onChange("sort", value as SearchFiltersState["sort"])
+            }
+            value={filters.sort}
           />
         </FiltersContainer>
       </div>
       <ButtonContainer>
         {filtersChanged && (
-          <ClearFilters onClick={handleResetFilters}>
+          <ClearFilters
+            type="button"
+            aria-label="Clear filters"
+            onClick={onReset}
+          >
             <FaTrashAlt />
           </ClearFilters>
         )}

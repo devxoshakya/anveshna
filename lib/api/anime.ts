@@ -16,7 +16,11 @@ function feedUrl(path: string, params: URLSearchParams) {
   return `${BASE_URL}${path}?${params.toString()}`;
 }
 
-export function fetchHomeFeed(page = 1, perPage = 24) {
+export function fetchHomeFeed(
+  page = 1,
+  perPage = 24,
+  signal?: AbortSignal,
+) {
   const params = new URLSearchParams({
     page: String(page),
     perPage: String(perPage),
@@ -24,6 +28,7 @@ export function fetchHomeFeed(page = 1, perPage = 24) {
 
   return apiGet<HomeFeed>(feedUrl("/api/home", params), {
     cacheKey: `home:${params.toString()}`,
+    signal,
   });
 }
 
@@ -32,6 +37,7 @@ export function fetchTrendingFeed(
   perPage = 21,
   season?: string,
   year?: string,
+  signal?: AbortSignal,
 ) {
   const params = new URLSearchParams({
     page: String(page),
@@ -42,6 +48,7 @@ export function fetchTrendingFeed(
 
   return apiGet<FeedPage<AnimeSummary>>(feedUrl("/api/trending", params), {
     cacheKey: `trending:${params.toString()}`,
+    signal,
   });
 }
 

@@ -1,15 +1,14 @@
 "use client";
-import { useState, useEffect } from "react";
-import styled from "styled-components";
-import { CardItem } from "@/components/cards/CardItem";
 import { CardGrid } from "@/components/cards/CardGrid";
+import { CardItem } from "@/components/cards/CardItem";
 import { Seasons } from "@/components/watch/Seasons";
-import type { AnimeIdentificationResult } from "@/hooks/useAi";
-import { cn } from "@/lib/utils";
-import { toMediaSummary } from "@/lib/media";
-import { FaStar, FaCalendarAlt, FaTv } from "react-icons/fa";
-import { BiSolidCategoryAlt } from "react-icons/bi";
 import { useIsMobile } from "@/hooks/use-mobile";
+import type { AnimeIdentificationResult } from "@/hooks/useAi";
+import { toMediaSummary, topRated } from "@/lib/media";
+import { useEffect, useState } from "react";
+import { BiSolidCategoryAlt } from "react-icons/bi";
+import { FaStar, FaTv } from "react-icons/fa";
+import styled from "styled-components";
 
 // Styled components for trailer
 const ShowTrailerButton = styled.button`
@@ -150,14 +149,6 @@ export const SearchResultCard = ({ result }: SearchResultCardProps) => {
         episodes: animeInfo.episodes || media?.episodes,
     });
 
-    // Confidence color mapping
-    const confidenceColor =
-        {
-            High: "text-green-500",
-            Medium: "text-yellow-500",
-            Low: "text-orange-500",
-        }[animeInfo.confidence] || "text-gray-500";
-
     return (
         <div className="w-full space-y-28">
             {/* Main card section with cover image and CardItem overlay */}
@@ -181,7 +172,10 @@ export const SearchResultCard = ({ result }: SearchResultCardProps) => {
 
                     {/* Trailer Button */}
                     {media?.trailer && media.trailer.id && (
-                        <ShowTrailerButton onClick={toggleTrailer}>
+                        <ShowTrailerButton
+                            type="button"
+                            onClick={toggleTrailer}
+                        >
                             <strong>WATCH TRAILER</strong>
                         </ShowTrailerButton>
                     )}
@@ -280,37 +274,11 @@ export const SearchResultCard = ({ result }: SearchResultCardProps) => {
                 <div className="space-y-1">
                     <SectionTitle>RECOMMENDED ANIME</SectionTitle>
                     <CardGrid
-                        animeData={media.recommendations
-                            .sort(
-                                (a: any, b: any) =>
-                                    (b.rating || 0) - (a.rating || 0),
-                            )
-                            .slice(0, isMobile ? 9 : 12)
-                            .map((rec: any) => ({
-                                id: rec.id,
-                                title: {
-                                    romaji: rec.title?.romaji,
-                                    english: rec.title?.english,
-                                    native: rec.title?.native,
-                                    userPreferred:
-                                        rec.title?.userPreferred ||
-                                        rec.title?.romaji,
-                                },
-                                image: rec.image || rec.cover,
-                                cover: rec.cover || rec.image,
-                                color: rec.color,
-                                status: rec.status,
-                                releaseDate:
-                                    rec.releaseDate ||
-                                    rec?.releaseDate ||
-                                    rec?.seasonYear?.toString() ||
-                                    rec?.startDate?.year?.toString(),
-                                totalEpisodes: rec.episodes,
-                                rating: rec.rating,
-                                type: rec.type,
-                            }))}
+                        animeData={topRated(
+                            media.recommendations,
+                            isMobile ? 9 : 12,
+                        )}
                         hasNextPage={false}
-                        onLoadMore={() => {}}
                     />
                 </div>
             )}

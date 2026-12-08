@@ -67,6 +67,15 @@ function titleOf(raw: any): { title: string; romaji?: string; native?: string } 
   };
 }
 
+export function topRated<T extends { rating?: number | null }>(
+  items: T[],
+  limit: number,
+): T[] {
+  return [...items]
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+    .slice(0, limit);
+}
+
 export function toMediaSummary(raw: any): MediaSummary {
   const { title, romaji, native } = titleOf(raw);
   const image = coverOf(raw);
@@ -78,7 +87,8 @@ export function toMediaSummary(raw: any): MediaSummary {
     (typeof raw?.releaseDate === "string"
       ? raw.releaseDate.slice(0, 4)
       : undefined) ??
-    raw?.seasonYear;
+    raw?.seasonYear ??
+    raw?.startDate?.year;
 
   return {
     id,

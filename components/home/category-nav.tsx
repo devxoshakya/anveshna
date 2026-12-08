@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { FreeMode } from "swiper/modules";
-import "swiper/css";
-import "swiper/css/free-mode";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import "swiper/css";
+import "swiper/css/free-mode";
+import { FreeMode } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
 
 const categories = [
   "Action",
@@ -32,12 +32,13 @@ const categories = [
 
 export default function CategoryNavigation() {
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const Router = useRouter();
+  const router = useRouter();
 
   const handleCategoryClick = (category: string) => {
     setActiveCategory(category);
-    // You can insert your filtering logic here
-    Router.push(`/search?&genres=${category}&sort=POPULARITY_DESC&type=ANIME`);
+    router.push(
+      `/search?genres=${encodeURIComponent(category)}&sort=POPULARITY_DESC&type=ANIME`,
+    );
   };
 
   return (
@@ -49,9 +50,10 @@ export default function CategoryNavigation() {
         freeMode={true}
         className="py-2 w-full mx-auto px-1"
       >
-        {categories.map((category, index) => (
-          <SwiperSlide key={index} className="!w-auto">
+        {categories.map((category) => (
+          <SwiperSlide key={category} className="!w-auto">
             <button
+              type="button"
               onClick={() => handleCategoryClick(category)}
               className={cn(
                 "whitespace-nowrap rounded-md px-6 py-1.5 text-sm font-medium transition-colors",

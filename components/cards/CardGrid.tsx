@@ -5,7 +5,7 @@ import { CardItem } from './CardItem';
 interface CardGridProps {
   animeData: any[];
   hasNextPage: boolean;
-  onLoadMore: () => void;
+  onLoadMore?: () => void;
 }
 
 export const CardGrid: React.FC<CardGridProps> = ({
@@ -26,7 +26,7 @@ export const CardGrid: React.FC<CardGridProps> = ({
   const handleLoadMore = useCallback(() => {
     if (hasNextPageRef.current && !isLoadingMoreRef.current) {
       isLoadingMoreRef.current = true;
-      onLoadMore();
+      onLoadMore?.();
       
       // Reset the loading flag after a delay to prevent multiple triggers
       setTimeout(() => {

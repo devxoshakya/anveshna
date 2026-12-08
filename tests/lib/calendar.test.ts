@@ -41,6 +41,17 @@ test("formatDate handles empty and invalid input", () => {
   expect(formatDate(null)).toBe("");
   expect(formatDate(undefined)).toBe("");
   expect(formatDate("not-a-date")).toBe("not-a-date");
+  expect(formatDate(new Date(Number.NaN))).toBe("Invalid Date");
+  expect(formatDate(Number.NaN)).toBe("NaN");
+});
+
+test("formatDate accepts Date objects, timestamps, and relative non-numbers", () => {
+  expect(formatDate(new Date(2026, 0, 5), "long")).toBe("January 5, 2026");
+  expect(formatDate(new Date(2026, 0, 5).getTime(), "short")).toBe(
+    "Jan 05, 2026",
+  );
+  expect(formatDate("2026-01-05", "relative")).toBe("January 5, 2026");
+  expect(formatDate(Number.NaN, "relative")).toBe("NaN");
 });
 
 test("formatDate relative labels use the passed now", () => {
