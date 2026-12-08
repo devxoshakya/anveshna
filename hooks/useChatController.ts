@@ -83,18 +83,6 @@ export function useChatController() {
           const anime = result.result;
           lastContextRef.current = `The user just searched for an anime using an image. The identified anime is: "${anime.anime}" (AniList ID: ${result.id}). It has ${anime.episodes} episodes and belongs to genres: ${anime.genres.join(", ")}. Overview: ${anime.overview}`;
           useContextOnNextChatRef.current = true;
-        } else {
-          setLocalMessages((previous) => [
-            ...previous,
-            {
-              id: `${Date.now()}-ai`,
-              content:
-                result.error ||
-                "Sorry, I couldn't identify this anime. Please try a different image.",
-              timestamp: new Date(),
-              role: "assistant",
-            },
-          ]);
         }
         return;
       }
@@ -139,17 +127,6 @@ export function useChatController() {
 
           lastContextRef.current = `The user just asked for anime recommendations based on: "${message}". The top recommended anime are: ${topRecommendations}. These recommendations are sorted by rating score.`;
           useContextOnNextChatRef.current = true;
-        } else {
-          setLocalMessages((previous) => [
-            ...previous,
-            {
-              id: `${Date.now()}-ai`,
-              content:
-                "Sorry, I couldn't find any recommendations. Please try a different anime title.",
-              timestamp: new Date(),
-              role: "assistant",
-            },
-          ]);
         }
         return;
       }
