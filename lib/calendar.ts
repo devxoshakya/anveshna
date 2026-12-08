@@ -80,10 +80,10 @@ export function formatDate(
   const date = parseDate(value);
   if (!date) return String(value);
 
-  return date.toLocaleDateString(
-    "en-US",
+  const options: Intl.DateTimeFormatOptions =
     style === "long"
       ? { month: "long", day: "numeric", year: "numeric" }
-      : { month: "short", day: "2-digit", year: "numeric" },
-  );
+      : { month: "short", day: "2-digit", year: "numeric" };
+
+  return date.toLocaleDateString("en-US", options);
 }

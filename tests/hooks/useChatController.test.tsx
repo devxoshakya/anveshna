@@ -37,6 +37,14 @@ function mockFetch(
     handler(String(input), init)) as typeof fetch;
 }
 
+function silenceConsoleError() {
+  const original = console.error;
+  console.error = () => {};
+  return () => {
+    console.error = original;
+  };
+}
+
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
@@ -186,18 +194,23 @@ describe("useChatController", () => {
 
   test("adds one visible error when identification fails", async () => {
     mockFetch(async () => jsonResponse({}, "Server Error"));
+    const restoreConsole = silenceConsoleError();
 
     const { result } = renderHook(() => useChatController());
     const file = new File(["image"], "anime.png", { type: "image/png" });
 
-    await act(async () => {
-      await result.current.sendMessage("", [file], "search");
-    });
+    try {
+      await act(async () => {
+        await result.current.sendMessage("", [file], "search");
+      });
 
-    expect(result.current.messages).toHaveLength(2);
-    expect(result.current.messages[1].content).toContain(
-      "❌ An error occurred",
-    );
-    expect(result.current.isLoading).toBe(false);
+      expect(result.current.messages).toHaveLength(2);
+      expect(result.current.messages[1].content).toContain(
+        "❌ An error occurred",
+      );
+      expect(result.current.isLoading).toBe(false);
+    } finally {
+      restoreConsole();
+    }
   });
 });

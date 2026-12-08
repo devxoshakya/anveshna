@@ -54,3 +54,6 @@ next-env.d.ts
 .agents/
 .jury/
 refs
+
+# opencode
+opencode.json

@@ -53,7 +53,6 @@ function RecommendationGrid({
     <CardGrid
       animeData={topRated(recommendations, isMobile ? 9 : 12)}
       hasNextPage={false}
-      onLoadMore={() => {}}
     />
   );
 }

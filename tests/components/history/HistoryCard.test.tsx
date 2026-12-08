@@ -14,8 +14,32 @@ const entry: WatchHistoryEntry = {
 };
 
 describe("HistoryCard", () => {
-  beforeEach(cleanup);
-  afterEach(cleanup);
+  let restoreConsole: () => void;
+
+  beforeEach(() => {
+    cleanup();
+    const originalError = console.error;
+    const originalWarn = console.warn;
+    const ignoreImageWarning = (args: unknown[]) =>
+      typeof args[0] === "string" && args[0].startsWith("Image with src");
+    console.error = (...args: unknown[]) => {
+      if (ignoreImageWarning(args)) return;
+      originalError(...args);
+    };
+    console.warn = (...args: unknown[]) => {
+      if (ignoreImageWarning(args)) return;
+      originalWarn(...args);
+    };
+    restoreConsole = () => {
+      console.error = originalError;
+      console.warn = originalWarn;
+    };
+  });
+
+  afterEach(() => {
+    cleanup();
+    restoreConsole();
+  });
 
   test("renders the episode, resume link, and progress", () => {
     const { container } = render(

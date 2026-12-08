@@ -37,6 +37,9 @@ describe("static app states", () => {
       expect(screen.getByText("Something went wrong")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Try again" }));
       expect(reset).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole("button", { name: "Go home" }));
+      expect(window.location.pathname).toBe("/");
     } finally {
       console.error = consoleError;
     }

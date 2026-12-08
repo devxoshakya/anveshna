@@ -153,6 +153,13 @@ describe("EpisodeList", () => {
     expect(screen.queryByText("Episode 1")).toBeNull();
   });
 
+  test("ignores a selected episode that is not in the list", () => {
+    renderList("missing");
+
+    expect(screen.getByText("Episode 1")).toBeTruthy();
+    expect(localStorage.getItem("watched-episodes-1")).toBeNull();
+  });
+
   test("selects an episode and persists watched state", async () => {
     const onEpisodeSelect = mock((_: string) => {});
     renderList("1", onEpisodeSelect);

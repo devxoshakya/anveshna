@@ -56,6 +56,7 @@ describe("SearchPreview", () => {
     expect(container.textContent).toContain("Berserk");
     expect(container.querySelector('img[src="https://example.com/cover.jpg"]')).toBeTruthy();
 
+    fireEvent.mouseDown(screen.getByText("View all"));
     fireEvent.click(screen.getByText("View all"));
     expect(viewedAll).toBe(true);
   });
@@ -81,6 +82,7 @@ describe("SearchPreview", () => {
     expect(options[1].getAttribute("aria-selected")).toBe("true");
 
     fireEvent.mouseEnter(options[0]);
+    fireEvent.mouseDown(options[0]);
     fireEvent.click(options[0]);
 
     expect(hovered).toEqual([0]);

@@ -238,4 +238,23 @@ describe("useWatchAnime", () => {
     );
     expect(result.current.episodeList).toEqual([{ number: 1 }]);
   });
+
+  test("falls back to an empty episode list on failure", async () => {
+    mockApi((target) => {
+      if (target.pathname === "/api/anime/42") {
+        return {
+          data: { id: 42, title: { english: "Frieren" } },
+        };
+      }
+      throw new Error("episodes failed");
+    });
+
+    const { result } = renderHook(() => useWatchAnime("42"));
+
+    await waitFor(() => expect(result.current.animeLoading).toBe(false));
+
+    expect(result.current.animeInfo?.title.english).toBe("Frieren");
+    expect(result.current.episodeList).toEqual([]);
+    expect(result.current.animeError).toBeNull();
+  });
 });

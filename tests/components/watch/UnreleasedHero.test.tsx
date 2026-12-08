@@ -19,6 +19,23 @@ test('shows a release placeholder when there is no trailer', () => {
   expect(container.querySelector('iframe')).toBeNull();
 });
 
+test('shows a full release date when one is provided', () => {
+  const { container } = render(
+    <UnreleasedHero
+      anime={{
+        id: 3,
+        format: 'TV',
+        status: 'NOT_YET_RELEASED',
+        startDate: '2027-05-14',
+        title: { english: 'Dated Show' },
+      }}
+    />,
+  );
+
+  expect(container.textContent).toContain('Release Date');
+  expect(container.textContent).toContain('May 14, 2027');
+});
+
 test('shows the trailer when one is available', () => {
   const { container } = render(
     <UnreleasedHero

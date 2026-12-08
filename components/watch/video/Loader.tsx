@@ -13,7 +13,7 @@ export const CustomLoader = () => {
         <div className="w-full h-full bg-foreground dark:bg-list-background animate-slide"></div>
       </div>
 
-      <style jsx>{`
+      <style>{`
         @keyframes slide {
           0% {
             transform: translateX(-100%);

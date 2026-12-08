@@ -68,10 +68,42 @@ describe("PromptInputBox", () => {
     );
   });
 
+  test("links recommendation guidance to chat mode", async () => {
+    const user = userEvent.setup();
+    render(<PromptInputBox />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Recommendation mode" }),
+    );
+    await user.click(
+      screen.getAllByRole("button", { name: "Chat mode" })[0],
+    );
+
+    expect(screen.getByPlaceholderText("Chat with Pippo AI...")).toBeTruthy();
+    expect(screen.queryByText(/Recommendation mode:/)).toBeNull();
+
+    await user.type(
+      screen.getByPlaceholderText("Chat with Pippo AI..."),
+      "hello{Enter}",
+    );
+    expect(
+      screen.getByPlaceholderText("Chat with Pippo AI..."),
+    ).toHaveProperty("value", "");
+  });
+
   test("uploads, previews, and submits an image", async () => {
     const onSend = mock(() => {});
     const { container } = render(<PromptInputBox onSend={onSend} />);
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const inputClick = HTMLInputElement.prototype.click;
+    HTMLInputElement.prototype.click = mock(() => {});
+    try {
+      await userEvent.click(
+        screen.getByRole("button", { name: "Upload image" }),
+      );
+    } finally {
+      HTMLInputElement.prototype.click = inputClick;
+    }
 
     fireEvent.change(input, { target: { files: [image()] } });
 
@@ -119,6 +151,9 @@ describe("PromptInputBox", () => {
 
     await userEvent.click(screen.getByAltText("screenshot.png"));
     expect(screen.getByAltText("Full preview")).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByAltText("Full preview")).toBeNull());
   });
 
   test("rejects invalid drops and accepts pasted images", async () => {
@@ -136,14 +171,20 @@ describe("PromptInputBox", () => {
 
     const large = new File(["image"], "large.png", { type: "image/png" });
     Object.defineProperty(large, "size", { value: 11 * 1024 * 1024 });
-    fireEvent.drop(dropZone, { dataTransfer: { files: [large] } });
-    expect(screen.queryByAltText("large.png")).toBeNull();
+    const originalLog = console.log;
+    console.log = () => {};
+    try {
+      fireEvent.drop(dropZone, { dataTransfer: { files: [large] } });
+      expect(screen.queryByAltText("large.png")).toBeNull();
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Recommendation mode" }),
-    );
-    fireEvent.drop(dropZone, { dataTransfer: { files: [image()] } });
-    expect(screen.queryByAltText("screenshot.png")).toBeNull();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Recommendation mode" }),
+      );
+      fireEvent.drop(dropZone, { dataTransfer: { files: [image()] } });
+      expect(screen.queryByAltText("screenshot.png")).toBeNull();
+    } finally {
+      console.log = originalLog;
+    }
 
     await userEvent.click(screen.getByRole("button", { name: "Search mode" }));
     fireEvent.paste(document, {
@@ -155,6 +196,31 @@ describe("PromptInputBox", () => {
     await waitFor(() =>
       expect(screen.getByAltText("screenshot.png")).toBeTruthy(),
     );
+
+    const restoreLog = console.log;
+    console.log = () => {};
+    try {
+      fireEvent.paste(document, {
+        clipboardData: {
+          items: [
+            {
+              type: "image/png",
+              getAsFile: () =>
+                new File(["text"], "not-image.txt", { type: "text/plain" }),
+            },
+          ],
+        },
+      });
+      expect(screen.queryByAltText("not-image.txt")).toBeNull();
+
+      fireEvent.paste(document, {
+        clipboardData: {
+          items: [{ type: "image/png", getAsFile: () => null }],
+        },
+      });
+    } finally {
+      console.log = restoreLog;
+    }
   });
 
   test("disables input while loading", () => {

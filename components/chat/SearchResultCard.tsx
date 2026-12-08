@@ -279,7 +279,6 @@ export const SearchResultCard = ({ result }: SearchResultCardProps) => {
                             isMobile ? 9 : 12,
                         )}
                         hasNextPage={false}
-                        onLoadMore={() => {}}
                     />
                 </div>
             )}
