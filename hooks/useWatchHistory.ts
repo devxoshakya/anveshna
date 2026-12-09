@@ -1,27 +1,26 @@
-import {
-  clearWatchHistory,
-  readWatchHistoryEntries,
-  removeWatchHistoryItem,
-  type WatchHistoryEntry,
-} from "@/lib/watch-history";
-import { useCallback, useEffect, useState } from "react";
+import { entriesFromHistory, useWatchHistoryStore } from "@/lib/stores/watch-history";
+import { useShallow } from "zustand/react/shallow";
+import { useMemo } from "react";
 
 export function useWatchHistory() {
-  const [entries, setEntries] = useState<WatchHistoryEntry[]>([]);
+  const { watchHistory, episodeProgress, removeFromHistory, clearHistory } =
+    useWatchHistoryStore(
+      useShallow((state) => ({
+        watchHistory: state.watchHistory,
+        episodeProgress: state.episodeProgress,
+        removeFromHistory: state.removeFromHistory,
+        clearHistory: state.clearHistory,
+      })),
+    );
 
-  useEffect(() => {
-    setEntries(readWatchHistoryEntries());
-  }, []);
+  const entries = useMemo(
+    () => entriesFromHistory(watchHistory, episodeProgress),
+    [watchHistory, episodeProgress],
+  );
 
-  const removeEntry = useCallback((animeId: string) => {
-    removeWatchHistoryItem(animeId);
-    setEntries(readWatchHistoryEntries());
-  }, []);
-
-  const clearAll = useCallback(() => {
-    clearWatchHistory();
-    setEntries([]);
-  }, []);
-
-  return { entries, removeEntry, clearAll };
+  return {
+    entries,
+    removeEntry: removeFromHistory,
+    clearAll: clearHistory,
+  };
 }

@@ -5,11 +5,13 @@ import {
   Download,
   Headphones,
   Mic,
+  PanelRight,
   Server,
   Share2,
   Users,
 } from 'lucide-react';
 import { AppSelect } from '@/components/ui/app-select';
+import { useUiStore } from '@/lib/stores/ui';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/calendar';
 
@@ -84,6 +86,8 @@ export const MediaSource: React.FC<MediaSourceProps> = ({
   downloadUrl,
 }) => {
   const [copied, setCopied] = useState(false);
+  const playerPanelOpen = useUiStore((state) => state.playerPanelOpen);
+  const togglePlayerPanel = useUiStore((state) => state.togglePlayerPanel);
 
   const title = episodeTitle?.trim();
   const isGenericTitle = !title || /^episode\s+\d+$/i.test(title);
@@ -151,6 +155,17 @@ export const MediaSource: React.FC<MediaSourceProps> = ({
             >
               <Share2 className="h-3 w-3" />
               {copied ? 'Copied' : 'Share'}
+            </button>
+            <button
+              type="button"
+              onClick={togglePlayerPanel}
+              aria-label={
+                playerPanelOpen ? 'Hide episode panel' : 'Show episode panel'
+              }
+              className="inline-flex h-7 items-center justify-center gap-1.5 rounded border bg-background/60 px-2.5 text-[11px] font-bold transition-colors hover:bg-accent"
+            >
+              <PanelRight className="h-3 w-3" />
+              {playerPanelOpen ? 'Hide list' : 'Show list'}
             </button>
           </div>
         </div>

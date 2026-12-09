@@ -8,6 +8,7 @@ import {
   savePlaybackTime,
   saveWatchHistoryItem,
 } from "@/lib/watch-history";
+import { useWatchHistoryStore } from "@/lib/stores/watch-history";
 
 const originalWidth = window.innerWidth;
 
@@ -19,6 +20,7 @@ function setWidth(width: number) {
 }
 
 beforeEach(() => {
+  useWatchHistoryStore.setState({ watchHistory: {}, episodeProgress: {} });
   localStorage.clear();
   setWidth(1024);
 });

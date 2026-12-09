@@ -1,3 +1,8 @@
+import {
+  entriesFromHistory,
+  useWatchHistoryStore,
+} from "@/lib/stores/watch-history";
+
 export interface WatchHistoryItem {
   episodeNumber: number;
   episodeId: string;
@@ -20,86 +25,34 @@ export interface WatchHistoryEntry extends WatchHistoryItem {
   playbackInfo: PlaybackInfo;
 }
 
-const HISTORY_KEY = "watch-history";
-const TIMES_KEY = "all_episode_times";
-const EMPTY_PLAYBACK: PlaybackInfo = {
-  currentTime: 0,
-  playbackPercentage: 0,
-};
-
-function readRecord<T>(key: string): Record<string, T> {
-  if (typeof window === "undefined") return {};
-
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return {};
-
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeRecord<T>(key: string, value: Record<string, T>) {
-  if (typeof window === "undefined") return;
-
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // A full or disabled store should not break playback.
-  }
-}
-
 export function readWatchHistory() {
-  return readRecord<WatchHistoryItem>(HISTORY_KEY);
+  return useWatchHistoryStore.getState().watchHistory;
 }
 
 export function readPlaybackTimes() {
-  return readRecord<PlaybackInfo>(TIMES_KEY);
+  return useWatchHistoryStore.getState().episodeProgress;
 }
 
 export function saveWatchHistoryItem(
   animeId: string,
   item: WatchHistoryInput,
 ) {
-  const history = readWatchHistory();
-  history[animeId] = { ...item, timestamp: Date.now() };
-  writeRecord(HISTORY_KEY, history);
+  useWatchHistoryStore.getState().addToHistory(animeId, item);
 }
 
 export function savePlaybackTime(episodeId: string, info: PlaybackInfo) {
-  const times = readPlaybackTimes();
-  times[episodeId] = info;
-  writeRecord(TIMES_KEY, times);
+  useWatchHistoryStore.getState().updateProgress(episodeId, info);
 }
 
 export function readWatchHistoryEntries(): WatchHistoryEntry[] {
-  const history = readWatchHistory();
-  const times = readPlaybackTimes();
-
-  return Object.entries(history)
-    .map(([animeId, item]) => ({
-      animeId,
-      ...item,
-      playbackInfo: times[item.episodeId] ?? EMPTY_PLAYBACK,
-    }))
-    .sort((a, b) => b.timestamp - a.timestamp);
+  const { watchHistory, episodeProgress } = useWatchHistoryStore.getState();
+  return entriesFromHistory(watchHistory, episodeProgress);
 }
 
 export function removeWatchHistoryItem(animeId: string) {
-  const history = readWatchHistory();
-  delete history[animeId];
-  writeRecord(HISTORY_KEY, history);
+  useWatchHistoryStore.getState().removeFromHistory(animeId);
 }
 
 export function clearWatchHistory() {
-  if (typeof window === "undefined") return;
-
-  try {
-    localStorage.removeItem(HISTORY_KEY);
-    localStorage.removeItem(TIMES_KEY);
-  } catch {
-    // Nothing to clear if the store is unavailable.
-  }
+  useWatchHistoryStore.getState().clearHistory();
 }

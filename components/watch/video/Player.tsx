@@ -21,6 +21,7 @@ import type {
     AnimeStreamSource,
 } from "@/lib/api";
 import { useStreamSources } from "@/hooks/useStreamSources";
+import { usePlayerPreferencesStore } from "@/lib/stores/player-preferences";
 import {
     readPlaybackTimes,
     savePlaybackTime,
@@ -383,9 +384,21 @@ export function Player({
         () => (src ? { src, type: "application/x-mpegurl" } : ""),
         [src],
     );
-    const [autoPlay, setAutoPlay] = useState<boolean>(true);
-    const [autoNext, setAutoNext] = useState<boolean>(true);
-    const [autoSkip, setAutoSkip] = useState<boolean>(false);
+    const autoPlay = usePlayerPreferencesStore((state) => state.autoplay);
+    const autoNext = usePlayerPreferencesStore((state) => state.autoNext);
+    const autoSkip = usePlayerPreferencesStore((state) => state.autoSkip);
+    const setAutoPlay = usePlayerPreferencesStore(
+        (state) => state.setAutoplay,
+    );
+    const setAutoNext = usePlayerPreferencesStore(
+        (state) => state.setAutoNext,
+    );
+    const setAutoSkip = usePlayerPreferencesStore(
+        (state) => state.setAutoSkip,
+    );
+    const volume = usePlayerPreferencesStore((state) => state.volume);
+    const muted = usePlayerPreferencesStore((state) => state.muted);
+    const setVolume = usePlayerPreferencesStore((state) => state.setVolume);
     const [showLoader, setShowLoader] = useState<boolean>(true);
     const [showNextButton, setShowNextButton] = useState<boolean>(false);
     const showNextButtonRef = useRef(false);
@@ -755,6 +768,11 @@ export function Player({
                     title={`${animeVideoTitle} - Episode ${episodeNumber}`}
                     src={playerSrc}
                     autoPlay={autoPlay}
+                    volume={volume}
+                    muted={muted}
+                    onVolumeChange={(detail) =>
+                        setVolume(detail.volume, detail.muted)
+                    }
                     crossOrigin
                     playsInline
                     keyShortcuts={PLAYER_KEY_SHORTCUTS}

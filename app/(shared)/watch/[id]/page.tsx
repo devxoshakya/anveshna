@@ -10,6 +10,8 @@ import { WatchAnimeData } from "@/components/watch/WatchAnimeData";
 import { useWatchAnime } from "@/hooks/useWatchAnime";
 import { useWatchRoute } from "@/hooks/useWatchRoute";
 import { useWatchSession } from "@/hooks/useWatchSession";
+import { usePlayerPreferencesStore } from "@/lib/stores/player-preferences";
+import { useUiStore } from "@/lib/stores/ui";
 import { isUnreleasedStatus } from "@/lib/watch/session";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -34,8 +36,29 @@ export default function WatchPage({ params }: PageProps) {
     goToNextEpisode,
   } = useWatchSession({ animeId, animeInfo, episodeList, animeLoading });
 
-  const [serverName, setServerName] = useState("hls");
-  const [language, setLanguage] = useState("sub");
+  const [serverOverride, setServerNameOverride] = useState<string | null>(null);
+  const preferredProvider = usePlayerPreferencesStore(
+    (state) => state.preferredProvider,
+  );
+  const setPreferredProvider = usePlayerPreferencesStore(
+    (state) => state.setPreferredProvider,
+  );
+  const language = usePlayerPreferencesStore(
+    (state) => state.preferredLanguage,
+  );
+  const setLanguage = usePlayerPreferencesStore(
+    (state) => state.setPreferredLanguage,
+  );
+  const theaterMode = useUiStore((state) => state.theaterMode);
+  const playerPanelOpen = useUiStore((state) => state.playerPanelOpen);
+  const serverName = serverOverride ?? preferredProvider;
+  const setServerName = useCallback(
+    (value: string) => {
+      setServerNameOverride(null);
+      setPreferredProvider(value);
+    },
+    [setPreferredProvider],
+  );
   const [downloadLink, setDownloadLink] = useState("");
 
   useEffect(() => {
@@ -80,7 +103,13 @@ export default function WatchPage({ params }: PageProps) {
     <div className="min-h-screen bg-background">
       <div className="max-w-9xl mx-auto mt-16 px-3 sm:px-4">
         {unreleased ? <UnreleasedHero anime={animeInfo} /> : null}
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24rem] gap-6">
+        <div
+          className={
+            theaterMode
+              ? "grid grid-cols-1 gap-6"
+              : "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24rem] gap-6"
+          }
+        >
           {episode ? (
             <>
               <div className="relative min-w-0 rounded-lg w-full">
@@ -99,20 +128,22 @@ export default function WatchPage({ params }: PageProps) {
                   language={language}
                   hasNextEpisode={Boolean(nextEpisode)}
                   nextEpisodeNumber={nextEpisode?.episode}
-                  onFallbackToIframe={() => setServerName("iframe")}
+                  onFallbackToIframe={() => setServerNameOverride("iframe")}
                 />
               </div>
 
-              <div className="relative min-w-0 min-h-0">
-                <div className="bg-card border border-border rounded-lg xl:absolute xl:inset-0 xl:overflow-hidden">
-                  <EpisodeList
-                    animeId={animeId}
-                    episodes={episodes}
-                    selectedEpisodeId={episode.id}
-                    onEpisodeSelect={handleEpisodeSelect}
-                  />
+              {playerPanelOpen ? (
+                <div className="relative min-w-0 min-h-0">
+                  <div className="bg-card border border-border rounded-lg xl:absolute xl:inset-0 xl:overflow-hidden">
+                    <EpisodeList
+                      animeId={animeId}
+                      episodes={episodes}
+                      selectedEpisodeId={episode.id}
+                      onEpisodeSelect={handleEpisodeSelect}
+                    />
+                  </div>
                 </div>
-              </div>
+              ) : null}
             </>
           ) : null}
 
