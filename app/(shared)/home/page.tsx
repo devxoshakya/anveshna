@@ -75,7 +75,7 @@ export default function HomePage() {
         <HomeMainColumn>
           <PaginationComponent
             key={activeTab}
-            totalPages={pagination.lastPage || 1}
+            totalPages={pagination?.lastPage || 1}
             initialPage={pages[activeTab]}
             initialTab={activeTab}
             onPageChange={handlePageChange}

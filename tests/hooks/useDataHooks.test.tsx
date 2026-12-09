@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { createQueryWrapper } from "../utils/query";
 import axios from "axios";
 import { useHomeFeed, useHomeSection } from "@/hooks/useHomeFeed";
 import { useSearchResults } from "@/hooks/useSearchResults";
@@ -9,6 +10,7 @@ import { useWatchAnime } from "@/hooks/useWatchAnime";
 import { anyOption, sortOptions } from "@/hooks/useFilters";
 
 const originalAdapter = axios.defaults.adapter;
+let wrapper: ReturnType<typeof createQueryWrapper>["wrapper"];
 
 const filters: SearchFiltersState = {
   genres: [{ value: "Action", label: "Action" }],
@@ -94,6 +96,10 @@ function detail(id: number) {
   };
 }
 
+beforeEach(() => {
+  wrapper = createQueryWrapper().wrapper;
+});
+
 afterEach(() => {
   axios.defaults.adapter = originalAdapter;
 });
@@ -117,7 +123,7 @@ describe("useHomeFeed", () => {
       };
     });
 
-    const { result } = renderHook(() => useHomeFeed());
+    const { result } = renderHook(() => useHomeFeed(), { wrapper });
 
     expect(result.current.loading).toBe(true);
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -130,7 +136,7 @@ describe("useHomeFeed", () => {
   test("reports a failed home request", async () => {
     mockApiError(() => new Error("offline"));
 
-    const { result } = renderHook(() => useHomeFeed());
+    const { result } = renderHook(() => useHomeFeed(), { wrapper });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
@@ -149,21 +155,21 @@ describe("useHomeSection", () => {
 
     const trending = renderHook(() =>
       useHomeSection("TRENDING", 1, 24),
-    );
+    { wrapper });
     await waitFor(() => expect(trending.result.current.loading).toBe(false));
 
-    const popular = renderHook(() => useHomeSection("POPULAR", 1, 24));
+    const popular = renderHook(() => useHomeSection("POPULAR", 1, 24), { wrapper });
     await waitFor(() => expect(popular.result.current.loading).toBe(false));
 
     const topRated = renderHook(() =>
       useHomeSection("TOP RATED", 1, 24),
-    );
+    { wrapper });
     await waitFor(() => expect(topRated.result.current.loading).toBe(false));
 
     expect(calls).toContain("/api/trending");
     expect(calls).toContain("/api/popular");
     expect(calls).toContain("/api/top-rated");
-    expect(trending.result.current.pagination.lastPage).toBe(4);
+    expect(trending.result.current.pagination?.lastPage).toBe(4);
   });
 });
 
@@ -195,6 +201,7 @@ describe("useSearchResults", () => {
 
     const { result } = renderHook(() =>
       useSearchResults(filters, "naruto+shippuden"),
+      { wrapper },
     );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -241,7 +248,7 @@ describe("useSearchResults", () => {
       throw new Error("page failed");
     }) as any;
 
-    const { result } = renderHook(() => useSearchResults(filters, ""));
+    const { result } = renderHook(() => useSearchResults(filters, ""), { wrapper });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     act(() => result.current.loadMore());
@@ -269,11 +276,12 @@ describe("useTrendingFeed", () => {
         season: "WINTER",
         year: "2026",
       }),
+      { wrapper },
     );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.animeList.map((item) => item.id)).toEqual([1]);
-    expect(result.current.pagination.hasNextPage).toBe(true);
+    expect(result.current.pagination?.hasNextPage).toBe(true);
   });
 
   test("falls back to an empty list on failure", async () => {
@@ -286,6 +294,7 @@ describe("useTrendingFeed", () => {
         season: "WINTER",
         year: "2026",
       }),
+      { wrapper },
     );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -304,7 +313,7 @@ describe("useWatchAnime", () => {
       return { data: { episodes: [{ number: 1, title: "The Journey" }] } };
     });
 
-    const { result } = renderHook(() => useWatchAnime("42"));
+    const { result } = renderHook(() => useWatchAnime("42"), { wrapper });
 
     expect(result.current.animeLoading).toBe(true);
     await waitFor(() => expect(result.current.animeLoading).toBe(false));
@@ -325,7 +334,7 @@ describe("useWatchAnime", () => {
       return { data: { episodes: [{ number: 1 }] } };
     });
 
-    const { result } = renderHook(() => useWatchAnime("42"));
+    const { result } = renderHook(() => useWatchAnime("42"), { wrapper });
 
     await waitFor(() => expect(result.current.animeLoading).toBe(false));
 
@@ -343,7 +352,7 @@ describe("useWatchAnime", () => {
       throw new Error("episodes failed");
     });
 
-    const { result } = renderHook(() => useWatchAnime("42"));
+    const { result } = renderHook(() => useWatchAnime("42"), { wrapper });
 
     await waitFor(() => expect(result.current.animeLoading).toBe(false));
 

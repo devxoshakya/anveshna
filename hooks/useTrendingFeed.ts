@@ -1,9 +1,7 @@
-import {
-  fetchTrendingFeed,
-  type Pagination,
-  type TrendingAnime,
-} from "@/lib/api";
-import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { fetchTrendingFeed, type Pagination, type TrendingAnime } from "@/lib/api";
+import { STALE_TIME } from "@/lib/query/client";
+import { queryKeys } from "@/lib/query/keys";
 
 interface TrendingFeedOptions {
   page: number;
@@ -12,52 +10,36 @@ interface TrendingFeedOptions {
   year: string;
 }
 
-const EMPTY_PAGINATION: Pagination = {
-  page: 1,
-  perPage: 21,
-  hasNextPage: false,
-  lastPage: 1,
-  total: 0,
-};
-
 export function useTrendingFeed({
   page,
   perPage,
   season,
   year,
 }: TrendingFeedOptions) {
-  const [animeList, setAnimeList] = useState<TrendingAnime[]>([]);
-  const [pagination, setPagination] = useState<Pagination>(EMPTY_PAGINATION);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    setLoading(true);
-
-    fetchTrendingFeed({
+  const query = useQuery({
+    queryKey: queryKeys.anime.trending({
       view: "expanded",
       page,
       perPage,
       season,
       year,
-      signal: controller.signal,
-    })
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        setAnimeList(result.data as TrendingAnime[]);
-        setPagination(result.pagination);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        setAnimeList([]);
-        setPagination(EMPTY_PAGINATION);
-        setLoading(false);
-      });
+    }),
+    queryFn: ({ signal }) =>
+      fetchTrendingFeed({
+        view: "expanded",
+        page,
+        perPage,
+        season,
+        year,
+        signal,
+      }),
+    staleTime: STALE_TIME.trending,
+    placeholderData: keepPreviousData,
+  });
 
-    return () => controller.abort();
-  }, [page, perPage, season, year]);
-
-  return { animeList, pagination, loading };
+  return {
+    animeList: (query.data?.data ?? []) as TrendingAnime[],
+    pagination: query.data?.pagination as Pagination | undefined,
+    loading: query.isPending,
+  };
 }

@@ -1,97 +1,69 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   fetchHomeFeed,
   fetchPopularFeed,
   fetchTopRatedFeed,
   fetchTrendingFeed,
   type AnimeSummary,
-  type Pagination,
+  type Paginated,
   type TopAiringAnime,
   type UpcomingAnime,
 } from "@/lib/api";
-import { useEffect, useState } from "react";
+import { queryKeys } from "@/lib/query/keys";
+import { STALE_TIME } from "@/lib/query/client";
 import type { HomeTab } from "@/hooks/useHomeTab";
 
 const ERROR_MESSAGE = "An unexpected error occurred";
-const EMPTY_PAGINATION: Pagination = {
-  page: 1,
-  perPage: 24,
-  hasNextPage: true,
-  lastPage: 1,
-  total: 0,
-};
-
-const SECTION_FETCHERS: Record<
-  HomeTab,
-  (page: number, perPage: number, signal: AbortSignal) => Promise<unknown>
-> = {
-  TRENDING: (page, perPage, signal) =>
-    fetchTrendingFeed({ view: "compact", page, perPage, signal }),
-  POPULAR: (page, perPage, signal) => fetchPopularFeed(page, perPage, signal),
-  "TOP RATED": (page, perPage, signal) =>
-    fetchTopRatedFeed(page, perPage, signal),
-};
 
 export function useHomeFeed() {
-  const [topAiring, setTopAiring] = useState<TopAiringAnime[]>([]);
-  const [upcoming, setUpcoming] = useState<UpcomingAnime[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const query = useQuery({
+    queryKey: queryKeys.anime.home(),
+    queryFn: ({ signal }) => fetchHomeFeed(signal),
+    staleTime: STALE_TIME.home,
+  });
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    setLoading(true);
-    setError(null);
-
-    fetchHomeFeed(controller.signal)
-      .then(({ data }) => {
-        setTopAiring(data.topAiring);
-        setUpcoming(data.upcoming);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        setError(ERROR_MESSAGE);
-        setLoading(false);
-      });
-
-    return () => controller.abort();
-  }, []);
-
-  return { topAiring, upcoming, loading, error };
+  return {
+    topAiring: (query.data?.data.topAiring ?? []) as TopAiringAnime[],
+    upcoming: (query.data?.data.upcoming ?? []) as UpcomingAnime[],
+    loading: query.isPending,
+    error: query.isError ? ERROR_MESSAGE : null,
+  };
 }
 
 export function useHomeSection(tab: HomeTab, page: number, perPage: number) {
-  const [anime, setAnime] = useState<AnimeSummary[]>([]);
-  const [pagination, setPagination] = useState<Pagination>(EMPTY_PAGINATION);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const queryKey =
+    tab === "TRENDING"
+      ? queryKeys.anime.trending({
+          view: "compact",
+          page,
+          perPage,
+          season: null,
+          year: null,
+        })
+      : tab === "POPULAR"
+        ? queryKeys.anime.popular({ page, perPage })
+        : queryKeys.anime.topRated({ page, perPage });
 
-  useEffect(() => {
-    const controller = new AbortController();
+  const query = useQuery({
+    queryKey,
+    queryFn: ({ signal }): Promise<Paginated<AnimeSummary>> => {
+      if (tab === "TRENDING") {
+        return fetchTrendingFeed({ view: "compact", page, perPage, signal });
+      }
+      if (tab === "POPULAR") {
+        return fetchPopularFeed(page, perPage, signal);
+      }
+      return fetchTopRatedFeed(page, perPage, signal);
+    },
+    staleTime:
+      tab === "TRENDING" ? STALE_TIME.trending : STALE_TIME.popular,
+    placeholderData: keepPreviousData,
+  });
 
-    setLoading(true);
-    setError(null);
-
-    SECTION_FETCHERS[tab](page, perPage, controller.signal)
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        const feed = result as {
-          data: AnimeSummary[];
-          pagination: Pagination;
-        };
-        setAnime(feed.data);
-        setPagination(feed.pagination);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        setError(ERROR_MESSAGE);
-        setLoading(false);
-      });
-
-    return () => controller.abort();
-  }, [page, perPage, tab]);
-
-  return { anime, pagination, loading, error };
+  return {
+    anime: (query.data?.data ?? []) as AnimeSummary[],
+    pagination: query.data?.pagination,
+    loading: query.isPending,
+    error: query.isError ? ERROR_MESSAGE : null,
+  };
 }

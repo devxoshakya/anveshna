@@ -139,7 +139,7 @@ export default function TrendingAnimePage() {
             <button
               type="button"
               onClick={() => setPage(page + 1)}
-              disabled={!pagination.hasNextPage}
+              disabled={pagination ? !pagination.hasNextPage : true}
               className="flex items-center justify-center p-2 text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
               aria-label="Next page"
             >

@@ -1,6 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import styled from 'styled-components';
 import Link from 'next/link';
+import { fetchAnimeDetail } from '@/lib/api';
+import { getQueryClient, STALE_TIME } from '@/lib/query/client';
+import { queryKeys } from '@/lib/query/keys';
 import { cn } from "@/lib/utils";
 import { toMediaSummary } from "@/lib/media";
 import { StatusIndicator } from '@/components/shared/StatusIndicator';
@@ -16,11 +19,18 @@ const Title = styled.h6<{ $isHovered: boolean; color?: string }>`
 
 export const CardItem: React.FC<{ anime: any; priority?: boolean }> = ({ anime, priority = false }) => {
   const [isHovered, setIsHovered] = useState(false);
+  const queryClient = getQueryClient();
   const media = useMemo(() => toMediaSummary(anime), [anime]);
 
-  const handleMouseEnter = () => {
+  const handleMouseEnter = useCallback(() => {
     setIsHovered(true);
-  };
+    if (anime?.id === undefined) return;
+    void queryClient.prefetchQuery({
+      queryKey: queryKeys.anime.detail(String(anime.id)),
+      queryFn: ({ signal }) => fetchAnimeDetail(String(anime.id), signal),
+      staleTime: STALE_TIME.detail,
+    });
+  }, [anime?.id, queryClient]);
 
   const handleMouseLeave = () => {
     setIsHovered(false);
