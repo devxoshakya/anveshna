@@ -234,6 +234,36 @@ describe("anime API", () => {
     expect("averageScore" in detail).toBe(false);
   });
 
+  test("matches the live contracts: detail has no color, top airing has no season", async () => {
+    mockApi((target) => {
+      if (target.pathname === "/api/anime/42") {
+        const { color, ...detail } = expanded(42);
+        return {
+          data: {
+            ...detail,
+            malId: 42,
+            startDate: null,
+            endDate: null,
+            countryOfOrigin: "JP",
+            isAdult: false,
+            studios: [],
+            trailer: null,
+            siteUrl: null,
+            relations: [],
+            recommendations: [],
+          },
+        };
+      }
+      const { season: omitted, ...topAiring } = expanded(1);
+      return { data: { topAiring: [topAiring], upcoming: [] } };
+    });
+
+    await expect(fetchAnimeDetail("42")).resolves.toMatchObject({ id: 42 });
+    await expect(fetchHomeFeed()).resolves.toMatchObject({
+      data: { topAiring: [{ id: 1 }] },
+    });
+  });
+
   test("rejects payloads that break the contract", async () => {
     mockApi(() => ({ data: { id: "not-a-number" } }));
     await expect(fetchAnimeDetail("1")).rejects.toThrow();

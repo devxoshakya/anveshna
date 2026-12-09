@@ -34,7 +34,7 @@ export interface TrendingAnime extends AnimeSummary {
   season: string | null;
 }
 
-export type TopAiringAnime = TrendingAnime;
+export type TopAiringAnime = Omit<TrendingAnime, "season">;
 
 /** Upcoming entries add the scheduled season and start date. */
 export interface UpcomingAnime extends AnimeSummary {

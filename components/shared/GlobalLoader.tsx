@@ -5,7 +5,9 @@ import { usePathname, useSearchParams } from "next/navigation";
 import Loader from "@/app/loading";
 
 const SHOW_DELAY = 150;
-const MAX_VISIBLE = 10000;
+// Safety net for navigations that never commit (for example a link click racing
+// the watch page's episode URL sync).
+const MAX_VISIBLE = 4000;
 
 export function GlobalLoader() {
   const pathname = usePathname();
@@ -75,11 +77,13 @@ export function GlobalLoader() {
     document.addEventListener("click", handleClick, true);
     window.addEventListener("popstate", handlePopState);
     window.addEventListener("hashchange", handleHashChange);
+    window.addEventListener("pageshow", hide);
 
     return () => {
       document.removeEventListener("click", handleClick, true);
       window.removeEventListener("popstate", handlePopState);
       window.removeEventListener("hashchange", handleHashChange);
+      window.removeEventListener("pageshow", hide);
       clearTimers();
     };
   }, [clearTimers, hide, start]);

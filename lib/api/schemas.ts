@@ -33,6 +33,8 @@ const trendingSchema = summarySchema.extend({
   season: z.string().nullable(),
 });
 
+const topAiringSchema = trendingSchema.omit({ season: true });
+
 const upcomingSchema = summarySchema.extend({
   season: z.string().nullable(),
   startDate: datePartsSchema.nullable(),
@@ -63,20 +65,29 @@ const recommendationSchema = z.object({
 
 export const homeFeedSchema = z.object({
   data: z.object({
-    topAiring: z.array(trendingSchema),
+    topAiring: z.array(topAiringSchema),
     upcoming: z.array(upcomingSchema),
   }),
 });
 
 export const animeDetailSchema = z.object({
-  data: summarySchema.extend({
+  // Detail responses do not include the compact `color` field.
+  data: z.object({
+    id: z.number(),
     malId: z.number().nullable(),
+    title: titleSchema,
+    image: z.string().nullable(),
     cover: z.string().nullable(),
     description: z.string().nullable(),
     genres: z.array(z.string()),
+    format: z.string().nullable(),
+    status: z.string().nullable(),
+    rating: z.number().nullable(),
+    totalEpisodes: z.number().nullable(),
     currentEpisode: z.number().nullable(),
     duration: z.number().nullable(),
     season: z.string().nullable(),
+    year: z.number().nullable(),
     startDate: datePartsSchema.nullable(),
     endDate: datePartsSchema.nullable(),
     countryOfOrigin: z.string().nullable(),
