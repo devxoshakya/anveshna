@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import type { AnimeSummary } from "@/lib/api";
+import type { TopAiringAnime } from "@/lib/api";
 import { Clock, Star, Subtitles, Tv } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
@@ -30,7 +30,7 @@ const SkeletonSlide = () => {
 };
 
 interface HomeCarouselProps {
-  data: AnimeSummary[];
+  data: TopAiringAnime[];
   loading: boolean;
 }
 
@@ -89,7 +89,7 @@ export const HomeCarousel = ({ data, loading }: HomeCarouselProps) => {
     return stopAutoplay;
   }, [startAutoplay, stopAutoplay]);
 
-  const handlePlayButtonClick = (id: AnimeSummary["id"]) => {
+  const handlePlayButtonClick = (id: TopAiringAnime["id"]) => {
     router.push(`/watch/${id}`);
   };
 
@@ -180,7 +180,7 @@ export const HomeCarousel = ({ data, loading }: HomeCarouselProps) => {
             <Card className="flex flex-row items-center gap-1 px-1 py-1 rounded-full w-fit border-1 backdrop-blur-sm">
               <Badge variant="outline" className="flex items-center gap-1 px-[6px] rounded-full py-1 bg-background/20 !shadow-none">
                 <Tv className="h-3.5 w-3.5" />
-                <span className="text-xs font-medium">{currentItem.type}</span>
+                <span className="text-xs font-medium">{currentItem.format}</span>
               </Badge>
               <Badge variant="outline" className="flex items-center gap-1 px-[6px] rounded-full py-1 bg-background/20">
                 <Subtitles className="h-3.5 w-3.5 text-muted-foreground" />

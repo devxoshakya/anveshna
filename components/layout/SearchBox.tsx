@@ -64,7 +64,11 @@ export function SearchBox({
 
     setShuffling(true);
     try {
-      const response = await fetchTrendingFeed(1, 20);
+      const response = await fetchTrendingFeed({
+        view: "compact",
+        page: 1,
+        perPage: 20,
+      });
       const list = Array.isArray(response?.data) ? response.data : [];
       if (list.length === 0) return;
 

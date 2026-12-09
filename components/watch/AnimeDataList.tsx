@@ -93,8 +93,15 @@ export const AnimeDataList: React.FC<{ animeData: any }> = ({ animeData }) => {
   const unreleased = ['NOT_YET_RELEASED', 'UPCOMING'].includes(
     (animeData.status || '').toUpperCase(),
   );
-  const filteredRecommendations = (animeData.recommendations || []).slice(0, 5);
-  const filteredRelations = (animeData.relations || []).slice(0, 5);
+  const filteredRecommendations = (animeData.recommendations || [])
+    .slice(0, 5)
+    .map((recommendation: any) => recommendation.media);
+  const filteredRelations = (animeData.relations || [])
+    .slice(0, 5)
+    .map((relation: any) => ({
+      ...relation.media,
+      relationType: relation.relationType,
+    }));
 
   return (
     <Sidebar>

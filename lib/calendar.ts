@@ -22,9 +22,29 @@ export function currentYear(now: Date): number {
 
 export type DateStyle = "long" | "short" | "relative";
 
-function parseDate(value: string | number | Date): Date | null {
+export interface DateParts {
+  year: number | null;
+  month: number | null;
+  day: number | null;
+}
+
+type DateValue = string | number | Date | DateParts | null | undefined;
+
+function parseDate(value: DateValue): Date | null {
+  if (value === null || value === undefined || value === "") return null;
+
   if (value instanceof Date) {
     return Number.isNaN(value.getTime()) ? null : value;
+  }
+
+  if (typeof value === "object") {
+    if (!value.year) return null;
+    const date = new Date(
+      value.year,
+      (value.month ?? 1) - 1,
+      value.day ?? 1,
+    );
+    return Number.isNaN(date.getTime()) ? null : date;
   }
 
   if (typeof value === "number") {
@@ -42,7 +62,7 @@ function parseDate(value: string | number | Date): Date | null {
 }
 
 export function formatDate(
-  value: string | number | Date | null | undefined,
+  value: DateValue,
   style: DateStyle = "long",
   now: Date = new Date(),
 ): string {

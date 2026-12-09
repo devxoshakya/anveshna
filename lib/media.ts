@@ -34,22 +34,6 @@ function count(value: unknown): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function coverOf(raw: any): string | undefined {
-  const coverImage = raw?.coverImage;
-  const coverObject =
-    coverImage && typeof coverImage === "object"
-      ? coverImage.extraLarge || coverImage.large || coverImage.medium
-      : undefined;
-
-  return (
-    text(raw?.image) ||
-    text(coverObject) ||
-    text(coverImage) ||
-    text(raw?.cover) ||
-    undefined
-  );
-}
-
 function titleOf(raw: any): { title: string; romaji?: string; native?: string } {
   const rawTitle = raw?.title;
   if (typeof rawTitle === "string") {
@@ -78,17 +62,12 @@ export function topRated<T extends { rating?: number | null }>(
 
 export function toMediaSummary(raw: any): MediaSummary {
   const { title, romaji, native } = titleOf(raw);
-  const image = coverOf(raw);
-  const format = text(raw?.format || raw?.type)?.toUpperCase();
-  const id = raw?.id ?? raw?.alId ?? raw?.malId ?? raw?.anilistId;
-  const href = id !== undefined ? getMediaHref({ id, format, type: raw?.type }) : undefined;
-  const year =
-    raw?.year ??
-    (typeof raw?.releaseDate === "string"
-      ? raw.releaseDate.slice(0, 4)
-      : undefined) ??
-    raw?.seasonYear ??
-    raw?.startDate?.year;
+  const image = text(raw?.image);
+  const format = text(raw?.format)?.toUpperCase();
+  const id = raw?.id ?? raw?.alId ?? raw?.malId;
+  const href =
+    id !== undefined ? getMediaHref({ id, format, type: raw?.type }) : undefined;
+  const year = raw?.year ?? raw?.startDate?.year;
 
   return {
     id,
@@ -98,13 +77,13 @@ export function toMediaSummary(raw: any): MediaSummary {
     romaji,
     native,
     image,
-    banner: text(raw?.cover) || text(raw?.bannerImage) || image,
+    banner: text(raw?.cover) || image,
     year: year === null || year === undefined || year === "" ? undefined : year,
     format,
     status: text(raw?.status),
-    episodes: count(raw?.totalEpisodes ?? raw?.episodes),
+    episodes: count(raw?.totalEpisodes),
     currentEpisode: count(raw?.currentEpisode),
-    rating: count(raw?.rating ?? raw?.score ?? raw?.averageScore),
+    rating: count(raw?.rating),
     popularity: count(raw?.popularity),
     duration: count(raw?.duration),
     description: String(raw?.description || "")
@@ -113,10 +92,16 @@ export function toMediaSummary(raw: any): MediaSummary {
       .trim(),
     color: text(raw?.color) || "var(--primary)",
     genres: Array.isArray(raw?.genres)
-      ? raw.genres.filter((genre: unknown): genre is string => typeof genre === "string")
+      ? raw.genres.filter(
+          (genre: unknown): genre is string => typeof genre === "string",
+        )
       : [],
     malId: raw?.malId ? String(raw.malId) : undefined,
     anilistId:
-      raw?.alId !== undefined ? String(raw.alId) : id !== undefined ? String(id) : undefined,
+      raw?.alId !== undefined
+        ? String(raw.alId)
+        : id !== undefined
+          ? String(id)
+          : undefined,
   };
 }

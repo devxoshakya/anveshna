@@ -97,27 +97,26 @@ export const WatchAnimeData: React.FC<{ animeData: any }> = ({
   const genres: string[] = Array.isArray(animeData.genres)
     ? animeData.genres
     : [];
-  const rating = animeData.averageScore ?? animeData.rating ?? animeData.score;
-  const episodes =
-    animeData.totalEpisodes ??
-    animeData.episodes ??
-    animeData.episodesList?.length;
+  const rating = animeData.rating;
+  const episodes = animeData.totalEpisodes;
   const unreleased = ['NOT_YET_RELEASED', 'UPCOMING'].includes(
     (animeData.status || '').toUpperCase(),
   );
-  const season = unreleased
-    ? null
-    : animeData.season
-      ? `${capitalize(animeData.season)} ${animeData.seasonYear || animeData.year || ''}`.trim()
-      : animeData.seasonYear
-        ? String(animeData.seasonYear)
-        : null;
+  const season =
+    unreleased || !animeData.season
+      ? null
+      : `${capitalize(animeData.season)} ${animeData.year || ''}`.trim();
   const hasTrailer = Boolean(animeData.trailer?.id);
-  const relations = (animeData.relations || []).filter((relation: any) =>
-    ['PREQUEL', 'SEQUEL'].includes(
-      (relation?.relationType || '').toUpperCase(),
-    ),
-  );
+  const relations = (animeData.relations || [])
+    .filter((relation: any) =>
+      ['PREQUEL', 'SEQUEL'].includes(
+        (relation?.relationType || '').toUpperCase(),
+      ),
+    )
+    .map((relation: any) => ({
+      ...relation.media,
+      relationType: relation.relationType,
+    }));
 
   const leftMeta: MetaItem[] = [
     { label: 'Format', value: animeData.format || '—' },

@@ -1,11 +1,13 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import axios from "axios";
 import {
   fetchAnimeDetail,
   fetchAnimeEpisodeList,
   fetchAnimeStreams,
   fetchHomeFeed,
+  fetchPopularFeed,
   fetchSearchFeed,
+  fetchTopRatedFeed,
   fetchTrendingFeed,
 } from "@/lib/api/anime";
 
@@ -26,46 +28,139 @@ function mockApi(handler: (target: URL) => unknown) {
   })) as any;
 }
 
-beforeEach(() => {
-  sessionStorage.clear();
-});
+function title(id: number) {
+  return {
+    english: `Anime ${id}`,
+    romaji: `Anime ${id}`,
+    userPreferred: `Anime ${id}`,
+  };
+}
+
+function summary(id: number) {
+  return {
+    id,
+    title: title(id),
+    image: `image-${id}.jpg`,
+    color: "#fff",
+    format: "TV",
+    status: "RELEASING",
+    year: 2026,
+    totalEpisodes: 12,
+    rating: 80,
+  };
+}
+
+function expanded(id: number) {
+  return {
+    ...summary(id),
+    cover: `cover-${id}.jpg`,
+    description: `Description ${id}`,
+    genres: ["Action"],
+    duration: 24,
+    currentEpisode: 3,
+    season: "FALL",
+  };
+}
+
+function pagination(page = 1, hasNextPage = true) {
+  return { page, perPage: 24, hasNextPage, lastPage: 4, total: 90 };
+}
 
 afterEach(() => {
   axios.defaults.adapter = originalAdapter;
 });
 
 describe("anime API", () => {
-  test("builds home and trending feed requests", async () => {
+  test("fetches the home shelves without pagination parameters", async () => {
+    let target: URL | undefined;
+    mockApi((url) => {
+      target = url;
+      return {
+        data: {
+          topAiring: [expanded(1)],
+          upcoming: [
+            {
+              ...summary(2),
+              season: "WINTER",
+              startDate: { year: 2027, month: 1, day: 9 },
+            },
+          ],
+        },
+      };
+    });
+
+    const home = await fetchHomeFeed();
+
+    expect(target?.pathname).toBe("/api/home");
+    expect(target?.searchParams.toString()).toBe("");
+    expect(home.data.topAiring[0].currentEpisode).toBe(3);
+    expect(home.data.upcoming[0].startDate?.year).toBe(2027);
+  });
+
+  test("fetches trending with view, pagination and seasonal filters", async () => {
     const calls: URL[] = [];
     mockApi((target) => {
       calls.push(target);
-      return { data: [], pagination: {} };
+      return { data: [expanded(1)], pagination: pagination() };
     });
 
-    await fetchHomeFeed(2, 10);
-    await fetchTrendingFeed(3, 5, "WINTER", "2026");
-    await fetchTrendingFeed();
+    await fetchTrendingFeed({
+      view: "expanded",
+      page: 3,
+      perPage: 21,
+      season: "WINTER",
+      year: "2026",
+    });
+    await fetchTrendingFeed({ view: "compact", page: 1 });
 
-    expect(calls[0].pathname).toBe("/api/home");
+    expect(calls[0].pathname).toBe("/api/trending");
+    expect(calls[0].searchParams.get("view")).toBe("expanded");
+    expect(calls[0].searchParams.get("page")).toBe("3");
+    expect(calls[0].searchParams.get("perPage")).toBe("21");
+    expect(calls[0].searchParams.get("season")).toBe("WINTER");
+    expect(calls[0].searchParams.get("year")).toBe("2026");
+    expect(calls[1].searchParams.get("view")).toBe("compact");
+  });
+
+  test("fetches popular and top-rated from their own endpoints", async () => {
+    const calls: URL[] = [];
+    mockApi((target) => {
+      calls.push(target);
+      return { data: [summary(1)], pagination: pagination() };
+    });
+
+    await fetchPopularFeed(2, 12);
+    await fetchTopRatedFeed(1, 24);
+
+    expect(calls[0].pathname).toBe("/api/popular");
     expect(calls[0].searchParams.get("page")).toBe("2");
-    expect(calls[0].searchParams.get("perPage")).toBe("10");
-
-    expect(calls[1].pathname).toBe("/api/trending");
-    expect(calls[1].searchParams.get("page")).toBe("3");
-    expect(calls[1].searchParams.get("perPage")).toBe("5");
-    expect(calls[1].searchParams.get("season")).toBe("WINTER");
-    expect(calls[1].searchParams.get("year")).toBe("2026");
-
-    expect(calls[2].searchParams.get("page")).toBe("1");
-    expect(calls[2].searchParams.get("perPage")).toBe("21");
-    expect(calls[2].searchParams.get("season")).toBeNull();
+    expect(calls[0].searchParams.get("perPage")).toBe("12");
+    expect(calls[1].pathname).toBe("/api/top-rated");
+    expect(calls[1].searchParams.get("perPage")).toBe("24");
   });
 
   test("builds search requests with and without filters", async () => {
     const calls: URL[] = [];
     mockApi((target) => {
       calls.push(target);
-      return { data: [], pagination: {} };
+      return {
+        data: [
+          {
+            ...summary(1),
+            alId: 1,
+            malId: 1,
+            cover: "cover.jpg",
+            description: "Description",
+            genres: ["Action"],
+            duration: 24,
+            currentEpisode: 3,
+            season: "FALL",
+            popularity: 10,
+            isAdult: false,
+          },
+        ],
+        pagination: pagination(),
+      };
     });
 
     await fetchSearchFeed({
@@ -96,26 +191,32 @@ describe("anime API", () => {
     expect(calls[1].searchParams.get("genres")).toBeNull();
   });
 
-  test("normalizes detail fields, relations, and recommendations", async () => {
+  test("unwraps detail payloads without legacy aliases", async () => {
     mockApi((target) => {
       expect(target.pathname).toBe("/api/anime/42");
       return {
         data: {
-          id: 42,
-          title: { english: "Frieren" },
-          year: 2023,
-          rating: 88,
-          studios: [{ name: "Madhouse" }, {}],
+          ...expanded(42),
+          malId: 42,
+          currentEpisode: 3,
+          startDate: { year: 2026, month: 10, day: 1 },
+          endDate: null,
+          countryOfOrigin: "JP",
+          isAdult: false,
+          studios: [{ name: "Madhouse" }],
+          trailer: { id: "trailer" },
+          siteUrl: "https://anilist.co/anime/42",
           relations: [
             {
               relationType: "PREQUEL",
-              media: { id: 1, title: { english: "Prequel" } },
+              media: {
+                ...summary(1),
+                cover: "cover-1.jpg",
+              },
             },
-            { relationType: "SEQUEL" },
           ],
           recommendations: [
-            { rating: 9, media: { id: 2, title: { english: "Recommended" } } },
-            { id: 3 },
+            { rating: 9, media: summary(2) },
           ],
         },
       };
@@ -123,23 +224,19 @@ describe("anime API", () => {
 
     const detail = await fetchAnimeDetail("42");
 
-    expect(detail.title.english).toBe("Frieren");
-    expect(detail.seasonYear).toBe(2023);
-    expect(detail.averageScore).toBe(88);
-    expect(detail.studios).toBe("Madhouse");
-    expect(detail.relations).toEqual([
-      { id: 1, title: { english: "Prequel" }, relationType: "PREQUEL" },
-      { relationType: "SEQUEL" },
-    ] as any);
-    expect(detail.recommendations).toEqual([
-      { id: 2, title: { english: "Recommended" }, recommendationRating: 9 },
-      { id: 3 },
-    ] as any);
+    expect(detail.title.english).toBe("Anime 42");
+    expect(detail.year).toBe(2026);
+    expect(detail.rating).toBe(80);
+    expect(detail.studios).toEqual([{ name: "Madhouse" }]);
+    expect(detail.relations[0].media.id).toBe(1);
+    expect(detail.recommendations[0].media.id).toBe(2);
+    expect("seasonYear" in detail).toBe(false);
+    expect("averageScore" in detail).toBe(false);
   });
 
-  test("returns primitive detail payloads unchanged", async () => {
-    mockApi(() => null);
-    await expect(fetchAnimeDetail("1")).resolves.toBeNull();
+  test("rejects payloads that break the contract", async () => {
+    mockApi(() => ({ data: { id: "not-a-number" } }));
+    await expect(fetchAnimeDetail("1")).rejects.toThrow();
   });
 
   test("loads episodes and defaults to an empty list", async () => {
@@ -154,7 +251,7 @@ describe("anime API", () => {
       { number: 1 },
     ]);
 
-    mockApi(() => ({}));
+    mockApi(() => ({ data: { episodes: [] } }));
     await expect(fetchAnimeEpisodeList("43")).resolves.toEqual([]);
   });
 

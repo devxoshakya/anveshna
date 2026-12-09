@@ -15,7 +15,7 @@ const anime = {
   format: "TV",
   status: "FINISHED",
   year: 2024,
-  episodes: 12,
+  totalEpisodes: 12,
   rating: 88,
   genres: ["Action"],
 };

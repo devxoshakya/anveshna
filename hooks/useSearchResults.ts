@@ -1,5 +1,5 @@
 import type { SearchFiltersState } from "@/hooks/useSearchState";
-import { fetchSearchFeed, type AnimeSummary } from "@/lib/api";
+import { fetchSearchFeed, type SearchAnime } from "@/lib/api";
 import { useCallback, useEffect, useState } from "react";
 
 const PER_PAGE = 17;
@@ -24,7 +24,7 @@ export function useSearchResults(
   const [pagination, setPagination] = useState({ key, page: 1 });
   const page = pagination.key === key ? pagination.page : 1;
 
-  const [results, setResults] = useState<AnimeSummary[]>([]);
+  const [results, setResults] = useState<SearchAnime[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasNextPage, setHasNextPage] = useState(false);

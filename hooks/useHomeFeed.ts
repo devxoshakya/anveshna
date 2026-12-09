@@ -1,27 +1,39 @@
-import { fetchHomeFeed, type AnimeSummary } from "@/lib/api";
+import {
+  fetchHomeFeed,
+  fetchPopularFeed,
+  fetchTopRatedFeed,
+  fetchTrendingFeed,
+  type AnimeSummary,
+  type Pagination,
+  type TopAiringAnime,
+  type UpcomingAnime,
+} from "@/lib/api";
 import { useEffect, useState } from "react";
+import type { HomeTab } from "@/hooks/useHomeTab";
 
-export interface HomeSections {
-  trending: AnimeSummary[];
-  popular: AnimeSummary[];
-  topRated: AnimeSummary[];
-  topAiring: AnimeSummary[];
-  upcoming: AnimeSummary[];
-}
-
-const EMPTY_SECTIONS: HomeSections = {
-  trending: [],
-  popular: [],
-  topRated: [],
-  topAiring: [],
-  upcoming: [],
+const ERROR_MESSAGE = "An unexpected error occurred";
+const EMPTY_PAGINATION: Pagination = {
+  page: 1,
+  perPage: 24,
+  hasNextPage: true,
+  lastPage: 1,
+  total: 0,
 };
 
-const SIDEBAR_LIMIT = 6;
-const ERROR_MESSAGE = "An unexpected error occurred";
+const SECTION_FETCHERS: Record<
+  HomeTab,
+  (page: number, perPage: number, signal: AbortSignal) => Promise<unknown>
+> = {
+  TRENDING: (page, perPage, signal) =>
+    fetchTrendingFeed({ view: "compact", page, perPage, signal }),
+  POPULAR: (page, perPage, signal) => fetchPopularFeed(page, perPage, signal),
+  "TOP RATED": (page, perPage, signal) =>
+    fetchTopRatedFeed(page, perPage, signal),
+};
 
-export function useHomeFeed(page: number, perPage: number) {
-  const [sections, setSections] = useState<HomeSections>(EMPTY_SECTIONS);
+export function useHomeFeed() {
+  const [topAiring, setTopAiring] = useState<TopAiringAnime[]>([]);
+  const [upcoming, setUpcoming] = useState<UpcomingAnime[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,15 +43,10 @@ export function useHomeFeed(page: number, perPage: number) {
     setLoading(true);
     setError(null);
 
-    fetchHomeFeed(page, Math.ceil(perPage * 1.4), controller.signal)
+    fetchHomeFeed(controller.signal)
       .then(({ data }) => {
-        setSections({
-          trending: data.trending.slice(0, perPage),
-          popular: data.popular.slice(0, perPage),
-          topRated: data.topRated.slice(0, perPage),
-          topAiring: data.topAiring.slice(0, SIDEBAR_LIMIT),
-          upcoming: data.upcoming.slice(0, SIDEBAR_LIMIT),
-        });
+        setTopAiring(data.topAiring);
+        setUpcoming(data.upcoming);
         setLoading(false);
       })
       .catch(() => {
@@ -49,7 +56,42 @@ export function useHomeFeed(page: number, perPage: number) {
       });
 
     return () => controller.abort();
-  }, [page, perPage]);
+  }, []);
 
-  return { sections, loading, error };
+  return { topAiring, upcoming, loading, error };
+}
+
+export function useHomeSection(tab: HomeTab, page: number, perPage: number) {
+  const [anime, setAnime] = useState<AnimeSummary[]>([]);
+  const [pagination, setPagination] = useState<Pagination>(EMPTY_PAGINATION);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setLoading(true);
+    setError(null);
+
+    SECTION_FETCHERS[tab](page, perPage, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        const feed = result as {
+          data: AnimeSummary[];
+          pagination: Pagination;
+        };
+        setAnime(feed.data);
+        setPagination(feed.pagination);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setError(ERROR_MESSAGE);
+        setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [page, perPage, tab]);
+
+  return { anime, pagination, loading, error };
 }

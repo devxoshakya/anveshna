@@ -13,7 +13,7 @@ import { HomeSideBar } from "@/components/home/HomeCardList";
 import PaginationComponent from "@/components/home/pagination-component";
 import WatchHistorySlider from "@/components/home/watch-history-slider";
 import { HomeCarousel } from "@/components/layout/home-slide";
-import { useHomeFeed, type HomeSections } from "@/hooks/useHomeFeed";
+import { useHomeFeed, useHomeSection } from "@/hooks/useHomeFeed";
 import { isHomeTab, useHomeTab, type HomeTab } from "@/hooks/useHomeTab";
 import { useWindowWidth } from "@/hooks/useWindowWidth";
 import { currentSeason, nextSeason } from "@/lib/calendar";
@@ -22,18 +22,29 @@ import { useEffect, useState } from "react";
 const DOCUMENT_TITLE =
   "Anveshna. | Watch Anime Online, Free Anime Streaming";
 
-const SECTION_BY_TAB: Record<HomeTab, keyof HomeSections> = {
-  TRENDING: "trending",
-  POPULAR: "popular",
-  "TOP RATED": "topRated",
+const INITIAL_PAGES: Record<HomeTab, number> = {
+  TRENDING: 1,
+  POPULAR: 1,
+  "TOP RATED": 1,
 };
 
 export default function HomePage() {
   const width = useWindowWidth();
   const itemsCount = width > 500 ? 24 : 15;
-  const [currentPage, setCurrentPage] = useState(1);
+  const [pages, setPages] = useState(INITIAL_PAGES);
   const [activeTab, setActiveTab] = useHomeTab();
-  const { sections, loading, error } = useHomeFeed(currentPage, itemsCount);
+  const {
+    topAiring,
+    upcoming,
+    loading: homeLoading,
+    error: homeError,
+  } = useHomeFeed();
+  const {
+    anime,
+    pagination,
+    loading: sectionLoading,
+    error: sectionError,
+  } = useHomeSection(activeTab, pages[activeTab], itemsCount);
   const season = nextSeason(currentSeason(new Date()));
 
   useEffect(() => {
@@ -44,43 +55,48 @@ export default function HomePage() {
     if (isHomeTab(tab)) setActiveTab(tab);
   };
 
+  const handlePageChange = (page: number) => {
+    setPages((current) => ({ ...current, [activeTab]: page }));
+  };
+
   return (
     <HomeLayout>
-      {error && (
+      {(homeError || sectionError) && (
         <HomeError title="Error Message">
-          <p>ERROR: {error}</p>
+          <p>ERROR: {homeError || sectionError}</p>
         </HomeError>
       )}
 
-      <HomeCarousel data={sections.trending} loading={loading} />
+      <HomeCarousel data={topAiring} loading={homeLoading} />
       <CategoryNavigation />
 
       <WatchHistorySlider />
       <HomeContent>
         <HomeMainColumn>
           <PaginationComponent
-            totalPages={10}
-            initialPage={1}
-            initialTab="TRENDING"
-            onPageChange={setCurrentPage}
+            key={activeTab}
+            totalPages={pagination.lastPage || 1}
+            initialPage={pages[activeTab]}
+            initialTab={activeTab}
+            onPageChange={handlePageChange}
             onTabChange={handleTabChange}
           />
           <div>
             <HomeAnimeGrid
-              anime={sections[SECTION_BY_TAB[activeTab]]}
-              loading={loading}
-              hasError={Boolean(error)}
+              anime={anime}
+              loading={sectionLoading}
+              hasError={Boolean(sectionError)}
               count={itemsCount}
             />
           </div>
         </HomeMainColumn>
 
         <HomeSidebarColumn>
-          <HomeSideBar title="TOP AIRING" animeData={sections.topAiring} />
+          <HomeSideBar title="TOP AIRING" animeData={topAiring} />
           <div className="w-full h-8 md:h-10 border-1 rounded-md bg-list-background"></div>
           <HomeSideBar
             title={`UPCOMING ${season}`}
-            animeData={sections.upcoming}
+            animeData={upcoming}
           />
         </HomeSidebarColumn>
       </HomeContent>

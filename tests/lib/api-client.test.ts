@@ -29,84 +29,31 @@ afterEach(() => {
 });
 
 describe("apiGet", () => {
-  test("proxies and encodes the target URL", async () => {
+  test("proxies, encodes the target URL and forwards the abort signal", async () => {
+    const controller = new AbortController();
     mockApi((config) => {
       expect(config.url).toBe(
         `/api/data?url=${encodeURIComponent("https://api.test/anime?x=1")}`,
       );
       expect(config.timeout).toBe(15000);
+      expect(config.signal).toBe(controller.signal);
       return { data: [] };
     });
 
-    await expect(apiGet("https://api.test/anime?x=1")).resolves.toEqual({
-      data: [],
-    });
+    await expect(
+      apiGet("https://api.test/anime?x=1", { signal: controller.signal }),
+    ).resolves.toEqual({ data: [] });
   });
 
-  test("returns cached values without another request", async () => {
-    const adapter = mock(() => ({ cached: true }));
+  test("does not use session storage as a cache", async () => {
+    const adapter = mock(() => "value");
     mockApi(adapter);
 
-    await expect(apiGet("https://api.test/a", { cacheKey: "a" })).resolves.toEqual({
-      cached: true,
-    });
-    await expect(apiGet("https://api.test/a", { cacheKey: "a" })).resolves.toEqual({
-      cached: true,
-    });
-
-    expect(adapter).toHaveBeenCalledTimes(1);
-  });
-
-  test("refetches expired and malformed cache entries", async () => {
-    sessionStorage.setItem(
-      "anveshna-api:expired",
-      JSON.stringify({ value: "old", timestamp: Date.now() - 2 * 86400000 }),
-    );
-    sessionStorage.setItem("anveshna-api:broken", "not json");
-    let calls = 0;
-    mockApi(() => {
-      calls += 1;
-      return `fresh-${calls}`;
-    });
-
-    await expect(
-      apiGet("https://api.test/expired", { cacheKey: "expired" }),
-    ).resolves.toBe("fresh-1");
-    await expect(
-      apiGet("https://api.test/broken", { cacheKey: "broken" }),
-    ).resolves.toBe("fresh-2");
-    expect(calls).toBe(2);
-    expect(sessionStorage.getItem("anveshna-api:expired")).toContain("fresh-1");
-  });
-
-  test("does not cache requests without a cache key", async () => {
-    let calls = 0;
-    mockApi(() => {
-      calls += 1;
-      return calls;
-    });
-
     await apiGet("https://api.test/a");
     await apiGet("https://api.test/a");
 
-    expect(calls).toBe(2);
+    expect(adapter).toHaveBeenCalledTimes(2);
     expect(sessionStorage.length).toBe(0);
-  });
-
-  test("still returns data when the cache cannot be written", async () => {
-    const setItem = Storage.prototype.setItem;
-    Storage.prototype.setItem = () => {
-      throw new Error("quota");
-    };
-    mockApi(() => "value");
-
-    try {
-      await expect(
-        apiGet("https://api.test/a", { cacheKey: "a" }),
-      ).resolves.toBe("value");
-    } finally {
-      Storage.prototype.setItem = setItem;
-    }
   });
 
   test("converts Axios errors with status and upstream messages", async () => {
