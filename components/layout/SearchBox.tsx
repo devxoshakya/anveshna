@@ -4,6 +4,10 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } f
 import { useRouter } from "next/navigation";
 import { Loader2, Search, Shuffle, X } from "lucide-react";
 import { fetchSearchFeed, fetchTrendingFeed } from "@/lib/api";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { STALE_TIME } from "@/lib/query/client";
+import { queryKeys } from "@/lib/query/keys";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { SearchPreview, type SearchPreviewResult } from "./SearchPreview";
 
@@ -27,15 +31,38 @@ export function SearchBox({
   onEscape,
 }: SearchBoxProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const listId = useId();
   const rootRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchPreviewResult[]>([]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [shuffling, setShuffling] = useState(false);
+
+  const debouncedQuery = useDebouncedValue(query.trim(), DEBOUNCE_MS);
+  const preview = useQuery({
+    queryKey: queryKeys.anime.search({
+      query: debouncedQuery,
+      filters: { perPage: RESULTS_LIMIT, scope: "preview" },
+      page: 1,
+    }),
+    queryFn: ({ signal }) =>
+      fetchSearchFeed({
+        q: debouncedQuery,
+        page: 1,
+        perPage: RESULTS_LIMIT,
+        signal,
+      }),
+    enabled: debouncedQuery.length >= MIN_QUERY_LENGTH,
+    staleTime: STALE_TIME.search,
+  });
+
+  const results = (preview.data?.data ?? []) as SearchPreviewResult[];
+  const loading =
+    preview.isFetching ||
+    (query.trim().length >= MIN_QUERY_LENGTH &&
+      debouncedQuery !== query.trim());
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -64,7 +91,23 @@ export function SearchBox({
 
     setShuffling(true);
     try {
-      const response = await fetchTrendingFeed(1, 20);
+      const response = await queryClient.fetchQuery({
+        queryKey: queryKeys.anime.trending({
+          view: "compact",
+          page: 1,
+          perPage: 20,
+          season: null,
+          year: null,
+        }),
+        queryFn: ({ signal }) =>
+          fetchTrendingFeed({
+            view: "compact",
+            page: 1,
+            perPage: 20,
+            signal,
+          }),
+        staleTime: STALE_TIME.trending,
+      });
       const list = Array.isArray(response?.data) ? response.data : [];
       if (list.length === 0) return;
 
@@ -74,47 +117,7 @@ export function SearchBox({
     } finally {
       setShuffling(false);
     }
-  }, [onNavigate, router, shuffling]);
-
-  useEffect(() => {
-    const value = query.trim();
-    if (value.length < MIN_QUERY_LENGTH) {
-      setResults([]);
-      setLoading(false);
-      setOpen(false);
-      setSelectedIndex(null);
-      return;
-    }
-
-    const controller = new AbortController();
-    setLoading(true);
-    setResults([]);
-    setSelectedIndex(null);
-    setOpen(true);
-
-    const timer = setTimeout(async () => {
-      try {
-        const response = await fetchSearchFeed({
-          q: value,
-          page: 1,
-          perPage: RESULTS_LIMIT,
-          signal: controller.signal,
-        });
-        if (!controller.signal.aborted) {
-          setResults(Array.isArray(response?.data) ? response.data : []);
-        }
-      } catch {
-        if (!controller.signal.aborted) setResults([]);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }, DEBOUNCE_MS);
-
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [query]);
+  }, [onNavigate, queryClient, router, shuffling]);
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {

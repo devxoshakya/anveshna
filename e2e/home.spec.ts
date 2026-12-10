@@ -72,7 +72,9 @@ test.describe("home", () => {
     await page.goto("/home");
 
     await expect(page.getByRole("heading", { name: "Continue Watching" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Overgeared" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Overgeared", level: 3 }),
+    ).toBeVisible();
     await expect(page.locator('a[href="/watch/212888?ep=1"]')).toBeVisible();
     await expect(page.getByText("01:00")).toBeVisible();
   });

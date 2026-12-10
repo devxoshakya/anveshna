@@ -1,5 +1,7 @@
-import { fetchTrendingFeed, type AnimeSummary } from "@/lib/api";
-import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { fetchTrendingFeed, type Pagination, type TrendingAnime } from "@/lib/api";
+import { STALE_TIME } from "@/lib/query/client";
+import { queryKeys } from "@/lib/query/keys";
 
 interface TrendingFeedOptions {
   page: number;
@@ -14,28 +16,30 @@ export function useTrendingFeed({
   season,
   year,
 }: TrendingFeedOptions) {
-  const [animeList, setAnimeList] = useState<AnimeSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+  const query = useQuery({
+    queryKey: queryKeys.anime.trending({
+      view: "expanded",
+      page,
+      perPage,
+      season,
+      year,
+    }),
+    queryFn: ({ signal }) =>
+      fetchTrendingFeed({
+        view: "expanded",
+        page,
+        perPage,
+        season,
+        year,
+        signal,
+      }),
+    staleTime: STALE_TIME.trending,
+    placeholderData: keepPreviousData,
+  });
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    setLoading(true);
-
-    fetchTrendingFeed(page, perPage, season, year, controller.signal)
-      .then(({ data }) => {
-        if (controller.signal.aborted) return;
-        setAnimeList(data ?? []);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        setAnimeList([]);
-        setLoading(false);
-      });
-
-    return () => controller.abort();
-  }, [page, perPage, season, year]);
-
-  return { animeList, loading };
+  return {
+    animeList: (query.data?.data ?? []) as TrendingAnime[],
+    pagination: query.data?.pagination as Pagination | undefined,
+    loading: query.isPending,
+  };
 }

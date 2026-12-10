@@ -1,8 +1,45 @@
 export interface AnimeTitle {
-  english?: string | null;
-  romaji?: string | null;
-  userPreferred?: string | null;
+  english: string | null;
+  romaji: string | null;
+  userPreferred: string | null;
   native?: string | null;
+}
+
+export interface DateParts {
+  year: number | null;
+  month: number | null;
+  day: number | null;
+}
+
+/** Compact shape returned by /trending?view=compact, /popular and /top-rated. */
+export interface AnimeSummary {
+  id: number;
+  title: AnimeTitle;
+  image: string | null;
+  color: string | null;
+  format: string | null;
+  status: string | null;
+  year: number | null;
+  totalEpisodes: number | null;
+  rating: number | null;
+}
+
+/** Expanded trending entries add artwork, copy and airing progress. */
+export interface TrendingAnime extends AnimeSummary {
+  cover: string | null;
+  description: string | null;
+  genres: string[];
+  duration: number | null;
+  currentEpisode: number | null;
+  season: string | null;
+}
+
+export type TopAiringAnime = Omit<TrendingAnime, "season">;
+
+/** Upcoming entries add the scheduled season and start date. */
+export interface UpcomingAnime extends AnimeSummary {
+  season: string | null;
+  startDate: DateParts | null;
 }
 
 export interface Pagination {
@@ -13,59 +50,67 @@ export interface Pagination {
   total: number;
 }
 
-export interface AnimeSummary {
-  id: string | number;
-  title: AnimeTitle;
-  image?: string | null;
-  cover?: string | null;
-  coverImage?: string | null;
-  bannerImage?: string | null;
-  color?: string | null;
-  type?: string | null;
-  format?: string | null;
-  status?: string | null;
-  description?: string | null;
-  releaseDate?: string | null;
-  year?: number | string | null;
-  season?: string | null;
-  currentEpisode?: number | null;
-  totalEpisodes?: number | null;
-  episodes?: number | null;
-  rating?: number | null;
-  score?: number | null;
-  duration?: number | null;
-  popularity?: number | null;
-  genres?: string[] | null;
-  [key: string]: any;
-}
-
-export interface HomeFeed {
-  data: {
-    trending: AnimeSummary[];
-    popular: AnimeSummary[];
-    topRated: AnimeSummary[];
-    topAiring: AnimeSummary[];
-    upcoming: AnimeSummary[];
-  };
-  pagination: Pagination;
-}
-
-export interface FeedPage<T> {
+export interface Paginated<T> {
   data: T[];
   pagination: Pagination;
 }
 
-export interface AnimeRelation extends AnimeSummary {
-  relationType?: string;
-  recommendationRating?: number;
+export interface HomeFeed {
+  data: {
+    topAiring: TopAiringAnime[];
+    upcoming: UpcomingAnime[];
+  };
 }
 
-export interface AnimeDetail extends AnimeSummary {
-  seasonYear?: number | null;
-  averageScore?: number | null;
-  studios?: string | null;
-  relations?: AnimeRelation[];
-  recommendations?: AnimeRelation[];
+/** Search results carry the compact shape plus fields used by the result cards. */
+export interface SearchAnime extends AnimeSummary {
+  alId: number;
+  malId: number | null;
+  cover: string | null;
+  description: string | null;
+  genres: string[];
+  duration: number | null;
+  currentEpisode: number | null;
+  season: string | null;
+  popularity: number | null;
+  isAdult: boolean;
+}
+
+export interface AnimeRelation {
+  relationType: string;
+  media: AnimeSummary & { cover: string | null };
+}
+
+export interface AnimeRecommendation {
+  rating: number;
+  media: AnimeSummary;
+}
+
+export interface AnimeDetail {
+  id: number;
+  malId: number | null;
+  title: AnimeTitle;
+  image: string | null;
+  cover: string | null;
+  description: string | null;
+  genres: string[];
+  format: string | null;
+  status: string | null;
+  rating: number | null;
+  totalEpisodes: number | null;
+  currentEpisode: number | null;
+  duration: number | null;
+  season: string | null;
+  year: number | null;
+  startDate: DateParts | null;
+  endDate: DateParts | null;
+  countryOfOrigin: string | null;
+  isAdult: boolean;
+  studios: { name: string }[];
+  trailer: { id: string | null } | null;
+  siteUrl: string | null;
+  relations: AnimeRelation[];
+  recommendations: AnimeRecommendation[];
 }
 
 export interface EpisodeSummary {

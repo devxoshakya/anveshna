@@ -19,23 +19,18 @@ describe("media summary", () => {
     expect(toMediaSummary({}).title).toBe("Untitled");
   });
 
-  test("falls back across image fields", () => {
+  test("reads poster and banner artwork", () => {
     expect(toMediaSummary({ image: "image.jpg" }).image).toBe("image.jpg");
-    expect(
-      toMediaSummary({ coverImage: { large: "large.jpg" } }).image,
-    ).toBe("large.jpg");
-    expect(toMediaSummary({ cover: "cover.jpg" }).image).toBe("cover.jpg");
+    expect(toMediaSummary({ cover: "cover.jpg" }).image).toBeUndefined();
     expect(toMediaSummary({ cover: "cover.jpg" }).banner).toBe("cover.jpg");
+    expect(toMediaSummary({ image: "image.jpg" }).banner).toBe("image.jpg");
   });
 
-  test("falls back across year, rating, and episode fields", () => {
+  test("reads year, rating and episode totals", () => {
     expect(toMediaSummary({ year: 2026 }).year).toBe(2026);
-    expect(toMediaSummary({ releaseDate: "2024-04-01" }).year).toBe("2024");
-    expect(toMediaSummary({ seasonYear: 2020 }).year).toBe(2020);
-    expect(toMediaSummary({ score: 82 }).rating).toBe(82);
-    expect(toMediaSummary({ averageScore: 75 }).rating).toBe(75);
+    expect(toMediaSummary({ startDate: { year: 2020 } }).year).toBe(2020);
+    expect(toMediaSummary({ rating: 82 }).rating).toBe(82);
     expect(toMediaSummary({ totalEpisodes: 12 }).episodes).toBe(12);
-    expect(toMediaSummary({ episodes: 24 }).episodes).toBe(24);
   });
 
   test("marks manga and novel links external", () => {

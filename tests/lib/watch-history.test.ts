@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { useWatchHistoryStore } from "@/lib/stores/watch-history";
 import {
   clearWatchHistory,
   readPlaybackTimes,
@@ -8,12 +9,15 @@ import {
   saveWatchHistoryItem,
 } from "@/lib/watch-history";
 
-describe("watch history", () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
+function resetStore() {
+  useWatchHistoryStore.setState({ watchHistory: {}, episodeProgress: {} });
+  localStorage.clear();
+}
 
-  test("reads entries most-recent first", () => {
+describe("watch history", () => {
+  beforeEach(resetStore);
+
+  test("reads entries most-recent first", async () => {
     localStorage.setItem(
       "watch-history",
       JSON.stringify({
@@ -21,6 +25,7 @@ describe("watch history", () => {
         2: { episodeNumber: 3, episodeId: "2-3", timestamp: 200 },
       }),
     );
+    await useWatchHistoryStore.persist.rehydrate();
 
     const entries = readWatchHistoryEntries();
     expect(entries.map((entry) => entry.animeId)).toEqual(["2", "1"]);
@@ -62,9 +67,10 @@ describe("watch history", () => {
     expect(readPlaybackTimes()).toEqual({});
   });
 
-  test("ignores corrupt storage", () => {
+  test("ignores corrupt storage", async () => {
     localStorage.setItem("watch-history", "not json");
     localStorage.setItem("all_episode_times", "[]");
+    await useWatchHistoryStore.persist.rehydrate();
 
     expect(readWatchHistoryEntries()).toEqual([]);
   });

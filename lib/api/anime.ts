@@ -1,55 +1,104 @@
 import { env } from "@/lib/env";
 import { apiGet } from "./client";
+import {
+  animeDetailSchema,
+  compactFeedSchema,
+  episodesSchema,
+  expandedFeedSchema,
+  homeFeedSchema,
+  searchFeedSchema,
+} from "./schemas";
 import type {
   AnimeDetail,
+  AnimeSummary,
   EpisodeStreams,
   EpisodeSummary,
   HomeFeed,
-  FeedPage,
-  AnimeSummary,
+  Paginated,
+  SearchAnime,
+  TrendingAnime,
 } from "./types";
 
 const BASE_URL = env.anveshnaApiUrl;
-const STREAM_TTL = 30 * 60 * 1000;
 
 function feedUrl(path: string, params: URLSearchParams) {
   return `${BASE_URL}${path}?${params.toString()}`;
 }
 
-export function fetchHomeFeed(
-  page = 1,
-  perPage = 24,
-  signal?: AbortSignal,
-) {
-  const params = new URLSearchParams({
-    page: String(page),
-    perPage: String(perPage),
-  });
+export function fetchHomeFeed(signal?: AbortSignal) {
+  return apiGet<unknown>(`${BASE_URL}/api/home`, { signal }).then((body) =>
+    homeFeedSchema.parse(body) as HomeFeed,
+  );
+}
 
-  return apiGet<HomeFeed>(feedUrl("/api/home", params), {
-    cacheKey: `home:${params.toString()}`,
-    signal,
-  });
+export interface TrendingFeedOptions {
+  view?: "compact" | "expanded";
+  page?: number;
+  perPage?: number;
+  season?: string;
+  year?: string;
+  signal?: AbortSignal;
 }
 
 export function fetchTrendingFeed(
-  page = 1,
-  perPage = 21,
-  season?: string,
-  year?: string,
-  signal?: AbortSignal,
-) {
+  options: TrendingFeedOptions & { view: "compact" },
+): Promise<Paginated<AnimeSummary>>;
+export function fetchTrendingFeed(
+  options?: TrendingFeedOptions,
+): Promise<Paginated<TrendingAnime>>;
+export function fetchTrendingFeed(
+  options: TrendingFeedOptions = {},
+): Promise<Paginated<TrendingAnime> | Paginated<AnimeSummary>> {
+  const { view = "expanded", page = 1, perPage = 21, season, year, signal } =
+    options;
   const params = new URLSearchParams({
+    view,
     page: String(page),
     perPage: String(perPage),
     ...(season && { season }),
     ...(year && { year }),
   });
 
-  return apiGet<FeedPage<AnimeSummary>>(feedUrl("/api/trending", params), {
-    cacheKey: `trending:${params.toString()}`,
-    signal,
+  return apiGet<unknown>(feedUrl("/api/trending", params), { signal }).then(
+    (body) =>
+      (view === "compact"
+        ? compactFeedSchema.parse(body)
+        : expandedFeedSchema.parse(body)) as
+        | Paginated<TrendingAnime>
+        | Paginated<AnimeSummary>,
+  );
+}
+
+function fetchCompactFeed(
+  path: string,
+  page: number,
+  perPage: number,
+  signal?: AbortSignal,
+): Promise<Paginated<AnimeSummary>> {
+  const params = new URLSearchParams({
+    page: String(page),
+    perPage: String(perPage),
   });
+
+  return apiGet<unknown>(feedUrl(path, params), { signal }).then(
+    (body) => compactFeedSchema.parse(body) as Paginated<AnimeSummary>,
+  );
+}
+
+export function fetchPopularFeed(
+  page = 1,
+  perPage = 24,
+  signal?: AbortSignal,
+) {
+  return fetchCompactFeed("/api/popular", page, perPage, signal);
+}
+
+export function fetchTopRatedFeed(
+  page = 1,
+  perPage = 24,
+  signal?: AbortSignal,
+) {
+  return fetchCompactFeed("/api/top-rated", page, perPage, signal);
 }
 
 export interface SearchFeedOptions {
@@ -65,7 +114,9 @@ export interface SearchFeedOptions {
   signal?: AbortSignal;
 }
 
-export function fetchSearchFeed(options: SearchFeedOptions = {}) {
+export function fetchSearchFeed(
+  options: SearchFeedOptions = {},
+): Promise<Paginated<SearchAnime>> {
   const {
     q,
     page = 1,
@@ -93,82 +144,55 @@ export function fetchSearchFeed(options: SearchFeedOptions = {}) {
     params.set("genres", genres.join(","));
   }
 
-  return apiGet<FeedPage<AnimeSummary>>(feedUrl("/api/search", params), {
-    cacheKey: `search:${params.toString()}`,
-    signal,
-  });
-}
-
-function normalizeAnimeDetail(payload: any): AnimeDetail {
-  const data = payload?.data ?? payload;
-  if (!data || typeof data !== "object") return data;
-
-  const firstStudio =
-    (data.studios || []).find((studio: any) => studio?.name)?.name ?? null;
-
-  return {
-    ...data,
-    seasonYear: data.year ?? data.seasonYear ?? null,
-    averageScore: data.rating ?? data.averageScore ?? null,
-    studios: firstStudio,
-    relations: (data.relations || []).map((relation: any) =>
-      relation?.media
-        ? { ...relation.media, relationType: relation.relationType }
-        : relation,
-    ),
-    recommendations: (data.recommendations || []).map((recommendation: any) =>
-      recommendation?.media
-        ? {
-            ...recommendation.media,
-            recommendationRating: recommendation.rating,
-          }
-        : recommendation,
-    ),
-  };
-}
-
-export async function fetchAnimeDetail(animeId: string, signal?: AbortSignal) {
-  const response = await apiGet<any>(
-    `${BASE_URL}/api/anime/${encodeURIComponent(animeId)}`,
-    { cacheKey: `detail:${animeId}`, signal },
+  return apiGet<unknown>(feedUrl("/api/search", params), { signal }).then(
+    (body) => searchFeedSchema.parse(body) as Paginated<SearchAnime>,
   );
-
-  return normalizeAnimeDetail(response);
 }
 
-export async function fetchAnimeEpisodeList(
+export function fetchAnimeDetail(
+  animeId: string,
+  signal?: AbortSignal,
+): Promise<AnimeDetail> {
+  return apiGet<unknown>(
+    `${BASE_URL}/api/anime/${encodeURIComponent(animeId)}`,
+    { signal },
+  ).then(
+    (body) => animeDetailSchema.parse(body).data as AnimeDetail,
+  );
+}
+
+export function fetchAnimeEpisodeList(
   animeId: string,
   provider = "megaplay",
   signal?: AbortSignal,
-) {
+): Promise<EpisodeSummary[]> {
   const params = new URLSearchParams({ provider, probe: "false" });
-  const response = await apiGet<{ data?: { episodes?: EpisodeSummary[] } }>(
-    feedUrl(`/api/anime/${encodeURIComponent(animeId)}/episodes`, params),
-    { cacheKey: `episodes:${animeId}:${provider}`, signal },
-  );
 
-  return response?.data?.episodes ?? [];
+  return apiGet<unknown>(
+    feedUrl(`/api/anime/${encodeURIComponent(animeId)}/episodes`, params),
+    { signal },
+  ).then(
+    (body) =>
+      episodesSchema.parse(body).data.episodes as EpisodeSummary[],
+  );
 }
 
 export async function fetchAnimeStreams(
   animeId: string,
   episode: string | number,
-  options: { provider?: string; type?: string } = {},
-) {
-  const { provider = "megaplay", type = "sub" } = options;
+  options: { provider?: string; type?: string; signal?: AbortSignal } = {},
+): Promise<EpisodeStreams> {
+  const { provider = "megaplay", type = "sub", signal } = options;
   const params = new URLSearchParams({ provider, type });
-  const response = await apiGet<any>(
+  const response = await apiGet<EpisodeStreams>(
     feedUrl(
       `/api/anime/${encodeURIComponent(animeId)}/episodes/${encodeURIComponent(
         String(episode),
       )}/streams`,
       params,
     ),
-    {
-      cacheKey: `streams:${animeId}:${episode}:${provider}:${type}`,
-      ttl: STREAM_TTL,
-    },
+    { signal },
   );
 
-  return (response?.data ?? response) as EpisodeStreams;
+  return response?.data ?? response;
 }

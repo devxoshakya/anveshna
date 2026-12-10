@@ -1,55 +1,69 @@
-import { fetchHomeFeed, type AnimeSummary } from "@/lib/api";
-import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  fetchHomeFeed,
+  fetchPopularFeed,
+  fetchTopRatedFeed,
+  fetchTrendingFeed,
+  type AnimeSummary,
+  type Paginated,
+  type TopAiringAnime,
+  type UpcomingAnime,
+} from "@/lib/api";
+import { queryKeys } from "@/lib/query/keys";
+import { STALE_TIME } from "@/lib/query/client";
+import type { HomeTab } from "@/hooks/useHomeTab";
 
-export interface HomeSections {
-  trending: AnimeSummary[];
-  popular: AnimeSummary[];
-  topRated: AnimeSummary[];
-  topAiring: AnimeSummary[];
-  upcoming: AnimeSummary[];
-}
-
-const EMPTY_SECTIONS: HomeSections = {
-  trending: [],
-  popular: [],
-  topRated: [],
-  topAiring: [],
-  upcoming: [],
-};
-
-const SIDEBAR_LIMIT = 6;
 const ERROR_MESSAGE = "An unexpected error occurred";
 
-export function useHomeFeed(page: number, perPage: number) {
-  const [sections, setSections] = useState<HomeSections>(EMPTY_SECTIONS);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function useHomeFeed() {
+  const query = useQuery({
+    queryKey: queryKeys.anime.home(),
+    queryFn: ({ signal }) => fetchHomeFeed(signal),
+    staleTime: STALE_TIME.home,
+  });
 
-  useEffect(() => {
-    const controller = new AbortController();
+  return {
+    topAiring: (query.data?.data.topAiring ?? []) as TopAiringAnime[],
+    upcoming: (query.data?.data.upcoming ?? []) as UpcomingAnime[],
+    loading: query.isPending,
+    error: query.isError ? ERROR_MESSAGE : null,
+  };
+}
 
-    setLoading(true);
-    setError(null);
+export function useHomeSection(tab: HomeTab, page: number, perPage: number) {
+  const queryKey =
+    tab === "TRENDING"
+      ? queryKeys.anime.trending({
+          view: "compact",
+          page,
+          perPage,
+          season: null,
+          year: null,
+        })
+      : tab === "POPULAR"
+        ? queryKeys.anime.popular({ page, perPage })
+        : queryKeys.anime.topRated({ page, perPage });
 
-    fetchHomeFeed(page, Math.ceil(perPage * 1.4), controller.signal)
-      .then(({ data }) => {
-        setSections({
-          trending: data.trending.slice(0, perPage),
-          popular: data.popular.slice(0, perPage),
-          topRated: data.topRated.slice(0, perPage),
-          topAiring: data.topAiring.slice(0, SIDEBAR_LIMIT),
-          upcoming: data.upcoming.slice(0, SIDEBAR_LIMIT),
-        });
-        setLoading(false);
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        setError(ERROR_MESSAGE);
-        setLoading(false);
-      });
+  const query = useQuery({
+    queryKey,
+    queryFn: ({ signal }): Promise<Paginated<AnimeSummary>> => {
+      if (tab === "TRENDING") {
+        return fetchTrendingFeed({ view: "compact", page, perPage, signal });
+      }
+      if (tab === "POPULAR") {
+        return fetchPopularFeed(page, perPage, signal);
+      }
+      return fetchTopRatedFeed(page, perPage, signal);
+    },
+    staleTime:
+      tab === "TRENDING" ? STALE_TIME.trending : STALE_TIME.popular,
+    placeholderData: keepPreviousData,
+  });
 
-    return () => controller.abort();
-  }, [page, perPage]);
-
-  return { sections, loading, error };
+  return {
+    anime: (query.data?.data ?? []) as AnimeSummary[],
+    pagination: query.data?.pagination,
+    loading: query.isPending,
+    error: query.isError ? ERROR_MESSAGE : null,
+  };
 }

@@ -5,6 +5,7 @@ import { PT_Sans } from "next/font/google";
 import { Instrument_Serif } from "next/font/google";
 import { Inter } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
+import { QueryProvider } from "@/app/providers";
 import { GlobalLoader } from "@/components/shared/GlobalLoader";
 import StyledComponentsRegistry from "@/lib/registry";
 import { siteUrl } from "@/lib/site";
@@ -108,18 +109,20 @@ export default function RootLayout({
                 className={`${nunito.variable} ${ptSans.variable} ${instrumentSerif.variable} ${inter.variable} antialiased relative hide-scrollbar`}
             >
                 <StyledComponentsRegistry>
-                    <ThemeProvider
-                        attribute="class"
-                        defaultTheme="dark"
-                        enableSystem={false}
-                        disableTransitionOnChange
-                    >
-                        <div className="texture" />
-                        <Suspense fallback={null}>
-                            <GlobalLoader />
-                        </Suspense>
-                        {children}
-                    </ThemeProvider>
+                    <QueryProvider>
+                        <ThemeProvider
+                            attribute="class"
+                            defaultTheme="dark"
+                            enableSystem={false}
+                            disableTransitionOnChange
+                        >
+                            <div className="texture" />
+                            <Suspense fallback={null}>
+                                <GlobalLoader />
+                            </Suspense>
+                            {children}
+                        </ThemeProvider>
+                    </QueryProvider>
                 </StyledComponentsRegistry>
             </body>
         </html>

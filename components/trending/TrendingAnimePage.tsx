@@ -24,7 +24,7 @@ export default function TrendingAnimePage() {
   );
   const [page, setPage] = useState(1);
 
-  const { animeList, loading } = useTrendingFeed({
+  const { animeList, pagination, loading } = useTrendingFeed({
     page,
     perPage: PER_PAGE,
     season,
@@ -139,7 +139,8 @@ export default function TrendingAnimePage() {
             <button
               type="button"
               onClick={() => setPage(page + 1)}
-              className="flex items-center justify-center p-2 text-muted-foreground hover:text-foreground transition-colors"
+              disabled={pagination ? !pagination.hasNextPage : true}
+              className="flex items-center justify-center p-2 text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
               aria-label="Next page"
             >
               <ArrowRight className="h-4 w-4" />
