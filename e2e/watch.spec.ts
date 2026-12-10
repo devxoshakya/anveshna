@@ -103,9 +103,10 @@ test.describe("watch", () => {
     await page.goto("/watch/212888?ep=1");
     await page.getByRole("button", { name: "Share" }).click();
     await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+    const origin = new URL(page.url()).origin;
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-      .toBe("http://localhost:3000/watch/212888?ep=1");
+      .toBe(`${origin}/watch/212888?ep=1`);
 
     await page.getByRole("link", { name: "History", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Overgeared" })).toBeVisible();

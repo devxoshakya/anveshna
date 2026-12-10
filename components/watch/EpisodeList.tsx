@@ -114,62 +114,81 @@ export const EpisodeList: React.FC<Props> = ({
   const [selectionInitiatedByUser, setSelectionInitiatedByUser] =
     useState(false);
 
-  // Update local storage when watched episodes change
+  // Persist watched episodes once per change. Storage writes must not live
+  // inside a state updater because React may invoke it more than once.
+  const watchedOwnerRef = useRef<string | null>(null);
   useEffect(() => {
-    if (animeId && watchedEpisodes.length > 0) {
-      localStorage.setItem(
-        `watched-episodes-${animeId}`,
-        JSON.stringify(watchedEpisodes),
-      );
+    if (!animeId || watchedEpisodes.length === 0) return;
+    // Skip the commit where animeId changed but the list has not been reloaded.
+    if (watchedOwnerRef.current !== animeId) return;
+
+    localStorage.setItem(
+      `watched-episodes-${animeId}`,
+      JSON.stringify(watchedEpisodes),
+    );
+
+    let allWatched: Record<string, any[]> = {};
+    try {
+      allWatched = JSON.parse(localStorage.getItem('watched-episodes') || '{}');
+    } catch {
+      allWatched = {};
     }
+    allWatched[animeId] = watchedEpisodes;
+    localStorage.setItem('watched-episodes', JSON.stringify(allWatched));
   }, [animeId, watchedEpisodes]);
 
-  // Load watched episodes from local storage when animeId changes
+  // Persist the per-anime layout choice.
   useEffect(() => {
     if (animeId) {
       localStorage.setItem(`listLayout-[${animeId}]`, displayMode);
-      const watched = localStorage.getItem('watched-episodes');
-      if (watched) {
-        const watchedEpisodesObject = JSON.parse(watched);
-        const watchedEpisodesForAnime = watchedEpisodesObject[animeId];
-        if (watchedEpisodesForAnime) {
-          setWatchedEpisodes(watchedEpisodesForAnime);
-        }
-      }
     }
+  }, [animeId, displayMode]);
+
+  // Reset per-anime view state and load its watched episodes.
+  useEffect(() => {
+    if (!animeId) return;
+
+    watchedOwnerRef.current = animeId;
+    setSearchTerm('');
+    setSelectionInitiatedByUser(false);
+    setInterval([0, 99]);
+
+    const savedMode = localStorage.getItem(`listLayout-[${animeId}]`);
+    if (
+      savedMode === 'list' ||
+      savedMode === 'grid' ||
+      savedMode === 'imageList'
+    ) {
+      setDisplayMode(savedMode);
+    }
+
+    let watchedForAnime: any[] = [];
+    try {
+      const watched = JSON.parse(
+        localStorage.getItem('watched-episodes') || '{}',
+      );
+      if (Array.isArray(watched[animeId])) watchedForAnime = watched[animeId];
+    } catch {
+      watchedForAnime = [];
+    }
+    setWatchedEpisodes(watchedForAnime);
   }, [animeId]);
 
   // Function to mark an episode as watched
   const markEpisodeAsWatched = useCallback(
     (id: string) => {
-      if (animeId) {
-        setWatchedEpisodes((prevWatchedEpisodes) => {
-          const updatedWatchedEpisodes = [...prevWatchedEpisodes];
-          const selectedEpisodeIndex = updatedWatchedEpisodes.findIndex(
-            (episode) => episode.id === id,
-          );
-          if (selectedEpisodeIndex === -1) {
-            const selectedEpisode = episodes.find(
-              (episode) => episode.id === id,
-            );
-            if (selectedEpisode) {
-              updatedWatchedEpisodes.push(selectedEpisode);
-              // Update the watched episodes object in local storage
-              localStorage.setItem(
-                'watched-episodes',
-                JSON.stringify({
-                  ...JSON.parse(
-                    localStorage.getItem('watched-episodes') || '{}',
-                  ),
-                  [animeId]: updatedWatchedEpisodes,
-                }),
-              );
-              return updatedWatchedEpisodes;
-            }
-          }
+      if (!animeId) return;
+
+      setWatchedEpisodes((prevWatchedEpisodes) => {
+        if (prevWatchedEpisodes.some((episode) => episode.id === id)) {
           return prevWatchedEpisodes;
-        });
-      }
+        }
+
+        const selectedEpisode = episodes.find((episode) => episode.id === id);
+        return selectedEpisode
+          ? [...prevWatchedEpisodes, selectedEpisode]
+          : prevWatchedEpisodes;
+      });
     },
     [episodes, animeId],
   );

@@ -15,12 +15,12 @@ function toError(error: unknown): Error {
 
 export async function apiGet<T>(
   url: string,
-  options: { signal?: AbortSignal } = {},
+  options: { signal?: AbortSignal; timeout?: number } = {},
 ): Promise<T> {
   try {
     const response = await axios.get<T>(
       `/api/data?url=${encodeURIComponent(url)}`,
-      { timeout: 15000, signal: options.signal },
+      { timeout: options.timeout ?? 15000, signal: options.signal },
     );
 
     return response.data;

@@ -13,10 +13,16 @@ import { HomeSideBar } from "@/components/home/HomeCardList";
 import PaginationComponent from "@/components/home/pagination-component";
 import WatchHistorySlider from "@/components/home/watch-history-slider";
 import { HomeCarousel } from "@/components/layout/home-slide";
-import { useHomeFeed, useHomeSection } from "@/hooks/useHomeFeed";
-import { isHomeTab, useHomeTab, type HomeTab } from "@/hooks/useHomeTab";
+import { useHomeFeed, homeSectionQuery, useHomeSection } from "@/hooks/useHomeFeed";
+import {
+  HOME_TABS,
+  isHomeTab,
+  useHomeTab,
+  type HomeTab,
+} from "@/hooks/useHomeTab";
 import { useWindowWidth } from "@/hooks/useWindowWidth";
 import { currentSeason, nextSeason } from "@/lib/calendar";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 const DOCUMENT_TITLE =
@@ -46,10 +52,21 @@ export default function HomePage() {
     error: sectionError,
   } = useHomeSection(activeTab, pages[activeTab], itemsCount);
   const season = nextSeason(currentSeason(new Date()));
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     document.title = DOCUMENT_TITLE;
   }, []);
+
+  // Prefetch the other tabs so switching sections is instant.
+  useEffect(() => {
+    for (const tab of HOME_TABS) {
+      if (tab === activeTab) continue;
+      void queryClient.prefetchQuery(
+        homeSectionQuery(tab, pages[tab], itemsCount),
+      );
+    }
+  }, [activeTab, itemsCount, pages, queryClient]);
 
   const handleTabChange = (tab: string) => {
     if (isHomeTab(tab)) setActiveTab(tab);

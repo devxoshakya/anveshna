@@ -30,7 +30,11 @@ export function useHomeFeed() {
   };
 }
 
-export function useHomeSection(tab: HomeTab, page: number, perPage: number) {
+export function homeSectionQuery(
+  tab: HomeTab,
+  page: number,
+  perPage: number,
+) {
   const queryKey =
     tab === "TRENDING"
       ? queryKeys.anime.trending({
@@ -44,9 +48,9 @@ export function useHomeSection(tab: HomeTab, page: number, perPage: number) {
         ? queryKeys.anime.popular({ page, perPage })
         : queryKeys.anime.topRated({ page, perPage });
 
-  const query = useQuery({
+  return {
     queryKey,
-    queryFn: ({ signal }): Promise<Paginated<AnimeSummary>> => {
+    queryFn: ({ signal }: { signal: AbortSignal }): Promise<Paginated<AnimeSummary>> => {
       if (tab === "TRENDING") {
         return fetchTrendingFeed({ view: "compact", page, perPage, signal });
       }
@@ -58,7 +62,11 @@ export function useHomeSection(tab: HomeTab, page: number, perPage: number) {
     staleTime:
       tab === "TRENDING" ? STALE_TIME.trending : STALE_TIME.popular,
     placeholderData: keepPreviousData,
-  });
+  };
+}
+
+export function useHomeSection(tab: HomeTab, page: number, perPage: number) {
+  const query = useQuery(homeSectionQuery(tab, page, perPage));
 
   return {
     anime: (query.data?.data ?? []) as AnimeSummary[],

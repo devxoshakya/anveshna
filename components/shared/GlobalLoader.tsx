@@ -97,11 +97,12 @@ export function GlobalLoader() {
   return (
     // Start below the 64px navbar plus its 2px bottom border.
     <div
-      className={`fixed z-[9999] bg-background ${
+      className={`pointer-events-none fixed z-[9999] bg-background ${
         pathname === "/"
           ? "inset-0"
           : "inset-x-0 top-[calc(4rem+2px)] bottom-16 md:bottom-0 md:left-17.5"
       }`}
+      aria-hidden="true"
     >
       <Loader className="h-full" />
     </div>

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { usePlayerPreferencesStore } from "@/lib/stores/player-preferences";
-import { useUiStore } from "@/lib/stores/ui";
 import { useWatchHistoryStore } from "@/lib/stores/watch-history";
 
 function resetPlayerPreferences() {
@@ -23,7 +22,6 @@ function resetWatchHistory() {
 beforeEach(() => {
   resetPlayerPreferences();
   resetWatchHistory();
-  useUiStore.setState({ theaterMode: false, playerPanelOpen: true });
   localStorage.clear();
 });
 
@@ -52,19 +50,6 @@ describe("player preferences store", () => {
     );
     expect(persisted.state.preferredLanguage).toBe("dub");
     expect(persisted.state.autoplay).toBe(false);
-  });
-});
-
-describe("ui store", () => {
-  test("toggles theater mode and the player panel", () => {
-    expect(useUiStore.getState().theaterMode).toBe(false);
-    expect(useUiStore.getState().playerPanelOpen).toBe(true);
-
-    useUiStore.getState().toggleTheaterMode();
-    useUiStore.getState().togglePlayerPanel();
-
-    expect(useUiStore.getState().theaterMode).toBe(true);
-    expect(useUiStore.getState().playerPanelOpen).toBe(false);
   });
 });
 

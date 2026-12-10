@@ -37,7 +37,8 @@ export function useStreamSources({
       enabled,
       staleTime: STALE_TIME.stream,
       gcTime: 5 * 60 * 1000,
-      retry: 1,
+      // Fall back to the iframe server instead of retrying a dead provider.
+      retry: 0,
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
     })),

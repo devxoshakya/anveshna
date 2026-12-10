@@ -7,7 +7,7 @@ import {
   resolveEpisode,
   type WatchEpisode,
 } from "@/lib/watch/session";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 interface WatchSessionOptions {
@@ -23,14 +23,9 @@ export function useWatchSession({
   episodeList,
   animeLoading,
 }: WatchSessionOptions) {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const [episodeNumber, setEpisodeNumber] = useState(() =>
-    parseEpisodeNumber(searchParams.get("ep")),
-  );
-  const [currentEpisode, setCurrentEpisode] = useState<WatchEpisode | null>(
-    null,
-  );
+  const episodeParam = searchParams.get("ep");
+  const requestedEpisode = parseEpisodeNumber(episodeParam);
   const [episodeError, setEpisodeError] = useState<string | null>(null);
   const lastNextNavigationAtRef = useRef(0);
 
@@ -39,56 +34,56 @@ export function useWatchSession({
     [animeInfo, animeId, episodeList],
   );
 
+  const resolved = useMemo(
+    () => resolveEpisode(episodes, requestedEpisode),
+    [episodes, requestedEpisode],
+  );
+  const episodeNumber = resolved?.number ?? requestedEpisode;
+  const currentEpisode = resolved?.episode ?? null;
   const nextEpisode = episodes.find(
     (episode) => episode.episode === episodeNumber + 1,
   );
 
-  const replaceEpisodeParam = useCallback(
-    (number: number) => {
-      if (!animeId) return;
+  const replaceEpisodeParam = useCallback((number: number) => {
+    const params = new URLSearchParams(window.location.search);
+    params.set("ep", number.toString());
+    const next = `${window.location.pathname}?${params.toString()}`;
 
-      const currentParams = new URLSearchParams(searchParams.toString());
-      currentParams.set("ep", number.toString());
-      router.replace(`/watch/${animeId}?${currentParams.toString()}`, {
-        scroll: false,
-      });
-    },
-    [animeId, router, searchParams],
-  );
+    // Native history keeps the router in sync without a server round-trip,
+    // so switching episodes is instant and cannot hijack another link click.
+    if (`${window.location.pathname}${window.location.search}` !== next) {
+      window.history.replaceState(null, "", next);
+    }
+  }, []);
 
+  // Keep `ep` in the URL from the first render and correct it when the
+  // requested episode does not exist.
   useEffect(() => {
-    setEpisodeNumber(parseEpisodeNumber(searchParams.get("ep")));
-  }, [searchParams]);
-
-  useEffect(() => {
-    const resolved = resolveEpisode(episodes, episodeNumber);
-
-    if (!resolved) {
-      setCurrentEpisode(null);
-      if (!animeLoading && animeInfo) {
-        setEpisodeError(
-          isUnreleasedStatus(animeInfo.status)
-            ? null
-            : "No episodes were returned for this anime.",
-        );
-      }
+    if (!episodeParam) {
+      replaceEpisodeParam(requestedEpisode);
       return;
     }
 
-    setCurrentEpisode(resolved.episode);
-    setEpisodeError(null);
-
-    if (resolved.number !== episodeNumber) {
-      setEpisodeNumber(resolved.number);
-      replaceEpisodeParam(resolved.number);
+    const target = resolved?.number;
+    if (target !== undefined && episodeParam !== String(target)) {
+      replaceEpisodeParam(target);
     }
-  }, [
-    animeInfo,
-    animeLoading,
-    episodeNumber,
-    episodes,
-    replaceEpisodeParam,
-  ]);
+  }, [episodeParam, replaceEpisodeParam, requestedEpisode, resolved]);
+
+  useEffect(() => {
+    if (resolved) {
+      setEpisodeError(null);
+      return;
+    }
+
+    if (!animeLoading && animeInfo) {
+      setEpisodeError(
+        isUnreleasedStatus(animeInfo.status)
+          ? null
+          : "No episodes were returned for this anime.",
+      );
+    }
+  }, [animeInfo, animeLoading, resolved]);
 
   const saveToWatchHistory = useCallback(
     (episode: WatchEpisode) => {
@@ -118,35 +113,37 @@ export function useWatchSession({
       const episode = episodes.find((entry) => entry.id === episodeId);
       if (!episode) return;
 
-      setEpisodeNumber(episode.episode);
-      setCurrentEpisode(episode);
       replaceEpisodeParam(episode.episode);
     },
     [episodes, replaceEpisodeParam],
   );
 
   const goToPreviousEpisode = useCallback(() => {
-    if (episodeNumber <= 1) return;
-
-    const previous = episodes.find(
-      (episode) => episode.episode === episodeNumber - 1,
+    // Read the URL instead of render state so rapid Prev/Next clicks act on the
+    // episode that is actually in the address bar.
+    const current = parseEpisodeNumber(
+      new URLSearchParams(window.location.search).get("ep"),
     );
+    if (current <= 1) return;
+
+    const previous = episodes.find((episode) => episode.episode === current - 1);
     if (previous) handleEpisodeSelect(previous.id);
-  }, [episodeNumber, episodes, handleEpisodeSelect]);
+  }, [episodes, handleEpisodeSelect]);
 
   const goToNextEpisode = useCallback(() => {
     const now = Date.now();
     // Guard against duplicate ended/iframe complete messages navigating twice.
     if (now - lastNextNavigationAtRef.current < 1500) return;
 
-    const next = episodes.find(
-      (episode) => episode.episode === episodeNumber + 1,
+    const current = parseEpisodeNumber(
+      new URLSearchParams(window.location.search).get("ep"),
     );
+    const next = episodes.find((episode) => episode.episode === current + 1);
     if (next) {
       lastNextNavigationAtRef.current = now;
       handleEpisodeSelect(next.id);
     }
-  }, [episodeNumber, episodes, handleEpisodeSelect]);
+  }, [episodes, handleEpisodeSelect]);
 
   return {
     episodes,

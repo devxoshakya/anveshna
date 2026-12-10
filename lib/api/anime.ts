@@ -191,7 +191,8 @@ export async function fetchAnimeStreams(
       )}/streams`,
       params,
     ),
-    { signal },
+    // Stream probes block playback; give up early so the iframe fallback runs.
+    { signal, timeout: 8000 },
   );
 
   return response?.data ?? response;
