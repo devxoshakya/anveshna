@@ -109,6 +109,11 @@ export interface AnimeDetail {
   rating: number | null;
   totalEpisodes: number | null;
   currentEpisode: number | null;
+  nextAiringEpisode?: {
+    episode: number;
+    airingAt: number;
+    timeUntilAiring: number;
+  } | null;
   duration: number | null;
   season: string | null;
   year: number | null;

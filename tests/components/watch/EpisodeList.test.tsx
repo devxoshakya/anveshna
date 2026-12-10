@@ -175,6 +175,24 @@ describe("EpisodeList", () => {
     });
   });
 
+  test("shows the next episode countdown", () => {
+    const airingAt = Math.floor(
+      (Date.now() + 6 * 86_400_000 + 4 * 3_600_000 + 90_000) / 1000,
+    );
+    const { container } = render(
+      <EpisodeList
+        animeId="1"
+        episodes={episodes}
+        selectedEpisodeId="1"
+        onEpisodeSelect={() => {}}
+        nextAiringEpisode={{ episode: 3, airingAt }}
+      />,
+    );
+
+    expect(container.textContent).toContain("Episode 3");
+    expect(container.textContent).toContain("6d 4h");
+  });
+
   test("keeps the selected episode visible without throwing", async () => {
     renderList("2");
     await new Promise((resolve) => setTimeout(resolve, 120));

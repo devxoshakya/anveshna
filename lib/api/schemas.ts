@@ -95,6 +95,14 @@ export const animeDetailSchema = z.object({
     rating: z.number().nullable(),
     totalEpisodes: z.number().nullable(),
     currentEpisode: z.number().nullable(),
+    nextAiringEpisode: z
+      .object({
+        episode: z.number(),
+        airingAt: z.number(),
+        timeUntilAiring: z.number(),
+      })
+      .nullable()
+      .optional(),
     duration: z.number().nullable(),
     season: z.string().nullable(),
     year: z.number().nullable(),
