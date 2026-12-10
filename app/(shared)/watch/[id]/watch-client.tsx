@@ -124,6 +124,7 @@ export function WatchPageClient({ animeId }: { animeId: string }) {
                     episodes={episodes}
                     selectedEpisodeId={episode.id}
                     onEpisodeSelect={handleEpisodeSelect}
+                    nextAiringEpisode={animeInfo.nextAiringEpisode}
                   />
                 </div>
               </div>

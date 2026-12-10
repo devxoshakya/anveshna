@@ -5,7 +5,7 @@ import React, {
   useEffect,
   useRef,
 } from 'react';
-import { FaPlay, FaThList, FaTh, FaSearch, FaImage, FaClosedCaptioning, FaMicrophone } from 'react-icons/fa';
+import { FaPlay, FaThList, FaTh, FaSearch, FaImage, FaClosedCaptioning, FaMicrophone, FaBell } from 'react-icons/fa';
 import { AppSelect } from '@/components/ui/app-select';
 import { formatDate } from '@/lib/calendar';
 
@@ -14,6 +14,52 @@ interface Props {
   episodes: any[];
   selectedEpisodeId: string;
   onEpisodeSelect: (id: string) => void;
+  nextAiringEpisode?: {
+    episode: number;
+    airingAt: number;
+  } | null;
+}
+
+function formatCountdown(ms: number) {
+  const minutes = Math.floor(ms / 60_000);
+  const days = Math.floor(minutes / 1_440);
+  const hours = Math.floor((minutes % 1_440) / 60);
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes % 60}m`;
+  return `${Math.max(minutes, 1)}m`;
+}
+
+function NextEpisodeCountdown({ next }: { next: NonNullable<Props['nextAiringEpisode']> }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const airsAt = next.airingAt * 1000;
+  if (!airsAt || airsAt <= now) return null;
+
+  const date = new Date(airsAt);
+  const when = `${date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  })}, ${date.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })}`;
+
+  return (
+    <div className="flex shrink-0 flex-wrap items-center justify-center gap-1 border-t border-border bg-secondary px-3 py-2 text-center text-sm">
+      <span className="inline-flex items-center gap-1.5">
+        <FaBell aria-hidden="true" />
+        <span className="font-semibold">Episode {next.episode}</span>
+        <span>in {formatCountdown(airsAt - now)}</span>
+      </span>
+      <span className="opacity-70">· {when}</span>
+    </div>
+  );
 }
 
 function EpisodeTracks({ episode }: { episode: any }) {
@@ -88,6 +134,7 @@ export const EpisodeList: React.FC<Props> = ({
   episodes,
   selectedEpisodeId,
   onEpisodeSelect,
+  nextAiringEpisode,
 }) => {
   // State for interval, layout, user layout preference, search term, and watched episodes
   const episodeGridRef = useRef<HTMLDivElement>(null);
@@ -433,6 +480,10 @@ export const EpisodeList: React.FC<Props> = ({
           );
         })}
       </div>
+
+      {nextAiringEpisode ? (
+        <NextEpisodeCountdown key={nextAiringEpisode.airingAt} next={nextAiringEpisode} />
+      ) : null}
     </div>
   );
 };

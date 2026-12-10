@@ -199,6 +199,11 @@ describe("anime API", () => {
           ...expanded(42),
           malId: 42,
           currentEpisode: 3,
+          nextAiringEpisode: {
+            episode: 4,
+            airingAt: 1797435000,
+            timeUntilAiring: 535437,
+          },
           startDate: { year: 2026, month: 10, day: 1 },
           endDate: null,
           countryOfOrigin: "JP",
@@ -232,6 +237,7 @@ describe("anime API", () => {
     expect(detail.title.english).toBe("Anime 42");
     expect(detail.year).toBe(2026);
     expect(detail.rating).toBe(80);
+    expect(detail.nextAiringEpisode?.episode).toBe(4);
     expect(detail.studios).toEqual([{ name: "Madhouse" }]);
     expect(detail.relations[0].media.id).toBe(1);
     expect(detail.recommendations[0].media.id).toBe(2);
