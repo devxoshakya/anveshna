@@ -76,9 +76,19 @@ export interface SearchAnime extends AnimeSummary {
   isAdult: boolean;
 }
 
+/** Relation entries carry a trimmed summary: no color, status, episode count or rating. */
+export interface RelationMedia {
+  id: number;
+  title: AnimeTitle;
+  image: string | null;
+  cover: string | null;
+  format: string | null;
+  year: number | null;
+}
+
 export interface AnimeRelation {
   relationType: string;
-  media: AnimeSummary & { cover: string | null };
+  media: RelationMedia;
 }
 
 export interface AnimeRecommendation {

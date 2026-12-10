@@ -53,9 +53,19 @@ const searchAnimeSchema = summarySchema.extend({
   isAdult: z.boolean(),
 });
 
+// Relation media is a trimmed summary: no color, status, totalEpisodes or rating.
+const relationMediaSchema = z.object({
+  id: z.number(),
+  title: titleSchema,
+  image: z.string().nullable(),
+  cover: z.string().nullable(),
+  format: z.string().nullable(),
+  year: z.number().nullable(),
+});
+
 const relationSchema = z.object({
   relationType: z.string(),
-  media: summarySchema.extend({ cover: z.string().nullable() }),
+  media: relationMediaSchema,
 });
 
 const recommendationSchema = z.object({

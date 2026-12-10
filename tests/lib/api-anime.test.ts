@@ -209,9 +209,14 @@ describe("anime API", () => {
           relations: [
             {
               relationType: "PREQUEL",
+              // Live relation media only carries these six fields.
               media: {
-                ...summary(1),
+                id: 1,
+                title: title(1),
+                image: "image-1.jpg",
                 cover: "cover-1.jpg",
+                format: "TV",
+                year: 2026,
               },
             },
           ],
